@@ -78,7 +78,7 @@ export default function Home() {
             </Paper>
             <Box>
               <Typography variant="h6" component="h1" fontWeight="bold">
-                Healthcare Data Quality Suite
+                CVS Data Quality Suite
               </Typography>
               <Typography variant="caption" color="text.secondary">
                 Here for your FHIR testing needs

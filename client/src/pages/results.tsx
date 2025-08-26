@@ -245,7 +245,7 @@ export default function Results() {
             </Paper>
             <Box>
               <Typography variant="h6" component="h1" fontWeight="bold">
-                Healthcare Data Quality Results
+                CVS Data Quality Results
               </Typography>
               <Typography variant="caption" color="text.secondary">
                 Comprehensive Test Cases for FHIR Excellence
