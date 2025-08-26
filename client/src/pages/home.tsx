@@ -14,18 +14,17 @@ import {
 import { MedicalServices, LightMode, DarkMode } from '@mui/icons-material';
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
+import { useLocation } from 'wouter';
 import { FileUpload } from '@/components/FileUpload';
 import { GenerationForm } from '@/components/GenerationForm';
-import { JsonResultViewer } from '@/components/JsonResultViewer';
 import { useTheme } from '@/components/ThemeProvider';
 import { generateTestCases } from '@/lib/api';
-import type { TestCaseResponse } from '@shared/schema';
 
 export default function Home() {
   const { isDarkMode, toggleTheme } = useTheme();
+  const [, setLocation] = useLocation();
   const [csvContent, setCsvContent] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [jsonResult, setJsonResult] = useState<TestCaseResponse | null>(null);
   const [snackbar, setSnackbar] = useState<{
     open: boolean;
     message: string;
@@ -35,7 +34,9 @@ export default function Home() {
   const mutation = useMutation({
     mutationFn: generateTestCases,
     onSuccess: (data) => {
-      setJsonResult(data);
+      // Store results in sessionStorage and navigate to results page
+      sessionStorage.setItem('fhir-test-results', JSON.stringify(data));
+      setLocation('/results');
       setSnackbar({
         open: true,
         message: 'Test cases generated successfully!',
@@ -120,7 +121,6 @@ export default function Home() {
             />
           )}
 
-          {jsonResult && <JsonResultViewer jsonData={jsonResult} />}
         </Box>
       </Container>
 
