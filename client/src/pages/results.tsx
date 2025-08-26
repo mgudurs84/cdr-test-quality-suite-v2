@@ -245,10 +245,10 @@ export default function Results() {
             </Paper>
             <Box>
               <Typography variant="h6" component="h1" fontWeight="bold">
-                FHIR Test Results
+                Healthcare Data Quality Results
               </Typography>
               <Typography variant="caption" color="text.secondary">
-                Generated Test Cases & Analysis
+                Comprehensive Test Cases for FHIR Excellence
               </Typography>
             </Box>
           </Box>

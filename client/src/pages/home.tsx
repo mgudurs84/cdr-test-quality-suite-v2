@@ -78,7 +78,10 @@ export default function Home() {
             </Paper>
             <Box>
               <Typography variant="h6" component="h1" fontWeight="bold">
-                FHIR Test Case Generator
+                Healthcare Data Quality Suite
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                Here for your FHIR testing needs
               </Typography>
             </Box>
           </Box>
@@ -95,11 +98,11 @@ export default function Home() {
       <Container maxWidth="lg" sx={{ py: 4 }}>
         <Box textAlign="center" mb={4}>
           <Typography variant="h3" component="h1" gutterBottom fontWeight="bold">
-            Generate FHIR Test Cases
+            Building Quality Healthcare Data
           </Typography>
           <Typography variant="h6" color="text.secondary" maxWidth="md" mx="auto">
-            Upload your FHIR mapping CSV file and let our AI-powered system generate comprehensive 
-            test cases for your FHIR resource transformations.
+            Upload your FHIR mapping specifications and our intelligent system will generate 
+            comprehensive test cases to ensure accurate healthcare data transformations.
           </Typography>
         </Box>
 
@@ -125,10 +128,10 @@ export default function Home() {
         <Paper sx={{ p: 4, textAlign: 'center', borderRadius: 2 }}>
           <CircularProgress size={64} sx={{ mb: 2 }} />
           <Typography variant="h6" gutterBottom>
-            Generating FHIR Test Cases...
+            Ensuring Healthcare Data Quality...
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            This may take a few moments...
+            Generating comprehensive test cases for your FHIR mappings...
           </Typography>
         </Paper>
       </Backdrop>
