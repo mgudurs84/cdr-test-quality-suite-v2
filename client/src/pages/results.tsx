@@ -10,6 +10,21 @@ import {
   Grid,
   Snackbar,
   Alert,
+  Tabs,
+  Tab,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Chip,
+  Accordion,
+  AccordionSummary,
+  AccordionDetails,
+  List,
+  ListItem,
+  ListItemText,
 } from '@mui/material';
 import { 
   MedicalServices, 
@@ -18,7 +33,10 @@ import {
   ArrowBack,
   ContentCopy,
   Download,
-  GitHub
+  GitHub,
+  ExpandMore,
+  DataObject,
+  TableChart
 } from '@mui/icons-material';
 import { useState, useEffect } from 'react';
 import { useLocation } from 'wouter';
@@ -29,6 +47,7 @@ export default function Results() {
   const { isDarkMode, toggleTheme } = useTheme();
   const [, setLocation] = useLocation();
   const [jsonData, setJsonData] = useState<TestCaseResponse | null>(null);
+  const [activeTab, setActiveTab] = useState(0);
   const [snackbar, setSnackbar] = useState<{
     open: boolean;
     message: string;
@@ -156,6 +175,34 @@ export default function Results() {
         message: 'Error connecting to GitHub API. Please check your configuration.',
         severity: 'error',
       });
+    }
+  };
+
+  const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
+    setActiveTab(newValue);
+  };
+
+  const getTestCaseTypeColor = (type: string) => {
+    switch (type) {
+      case 'FUNCTIONAL':
+        return 'primary';
+      case 'REGRESSION':
+        return 'secondary';
+      case 'EDGE':
+        return 'warning';
+      default:
+        return 'default';
+    }
+  };
+
+  const getSubtypeColor = (subtype: string) => {
+    switch (subtype) {
+      case 'POSITIVE':
+        return 'success';
+      case 'NEGATIVE':
+        return 'error';
+      default:
+        return 'default';
     }
   };
 
@@ -305,37 +352,199 @@ export default function Results() {
             </Paper>
           )}
 
-          {/* JSON Viewer */}
+          {/* Tabbed Results View */}
           <Paper sx={{ p: 3 }}>
-            <Typography variant="h6" gutterBottom fontWeight="medium">
-              Generated Test Cases (JSON)
-            </Typography>
-            <Paper
-              sx={{
-                maxHeight: 600,
-                overflow: 'auto',
-                p: 2,
-                backgroundColor: isDarkMode ? 'grey.900' : 'grey.50',
-                border: 1,
-                borderColor: 'grey.300',
-              }}
-            >
-              <Typography
-                component="pre"
-                variant="body2"
-                sx={{
-                  fontFamily: 'monospace',
-                  whiteSpace: 'pre-wrap',
-                  wordBreak: 'break-all',
-                  m: 0,
-                  fontSize: '0.875rem',
-                  lineHeight: 1.5,
-                }}
-                data-testid="json-content"
-              >
-                {JSON.stringify(jsonData, null, 2)}
-              </Typography>
-            </Paper>
+            <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
+              <Tabs value={activeTab} onChange={handleTabChange} aria-label="results tabs">
+                <Tab 
+                  icon={<DataObject />} 
+                  label="JSON View" 
+                  data-testid="tab-json"
+                  sx={{ minHeight: 48 }}
+                />
+                <Tab 
+                  icon={<TableChart />} 
+                  label="Table View" 
+                  data-testid="tab-table"
+                  sx={{ minHeight: 48 }}
+                />
+              </Tabs>
+            </Box>
+
+            {/* JSON Tab */}
+            {activeTab === 0 && (
+              <Box>
+                <Typography variant="h6" gutterBottom fontWeight="medium">
+                  Generated Test Cases (JSON)
+                </Typography>
+                <Paper
+                  sx={{
+                    maxHeight: 600,
+                    overflow: 'auto',
+                    p: 2,
+                    backgroundColor: isDarkMode ? 'grey.900' : 'grey.50',
+                    border: 1,
+                    borderColor: 'grey.300',
+                  }}
+                >
+                  <Typography
+                    component="pre"
+                    variant="body2"
+                    sx={{
+                      fontFamily: 'monospace',
+                      whiteSpace: 'pre-wrap',
+                      wordBreak: 'break-all',
+                      m: 0,
+                      fontSize: '0.875rem',
+                      lineHeight: 1.5,
+                    }}
+                    data-testid="json-content"
+                  >
+                    {JSON.stringify(jsonData, null, 2)}
+                  </Typography>
+                </Paper>
+              </Box>
+            )}
+
+            {/* Table Tab */}
+            {activeTab === 1 && (
+              <Box>
+                <Typography variant="h6" gutterBottom fontWeight="medium">
+                  Test Cases Table View
+                </Typography>
+                <TableContainer 
+                  component={Paper} 
+                  sx={{ 
+                    maxHeight: 600, 
+                    overflow: 'auto',
+                    border: 1,
+                    borderColor: 'grey.300'
+                  }}
+                >
+                  <Table stickyHeader data-testid="test-cases-table">
+                    <TableHead>
+                      <TableRow>
+                        <TableCell sx={{ fontWeight: 'bold', backgroundColor: 'primary.main', color: 'primary.contrastText' }}>
+                          Test Case ID
+                        </TableCell>
+                        <TableCell sx={{ fontWeight: 'bold', backgroundColor: 'primary.main', color: 'primary.contrastText' }}>
+                          Type
+                        </TableCell>
+                        <TableCell sx={{ fontWeight: 'bold', backgroundColor: 'primary.main', color: 'primary.contrastText' }}>
+                          Subtype
+                        </TableCell>
+                        <TableCell sx={{ fontWeight: 'bold', backgroundColor: 'primary.main', color: 'primary.contrastText' }}>
+                          Description
+                        </TableCell>
+                        <TableCell sx={{ fontWeight: 'bold', backgroundColor: 'primary.main', color: 'primary.contrastText' }}>
+                          Expected Output
+                        </TableCell>
+                        <TableCell sx={{ fontWeight: 'bold', backgroundColor: 'primary.main', color: 'primary.contrastText' }}>
+                          Test Steps
+                        </TableCell>
+                        <TableCell sx={{ fontWeight: 'bold', backgroundColor: 'primary.main', color: 'primary.contrastText' }}>
+                          Pass/Fail Criteria
+                        </TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {jsonData.TestCases.map((testCase, index) => (
+                        <TableRow 
+                          key={testCase.TestCaseID || index}
+                          sx={{ 
+                            '&:nth-of-type(odd)': { 
+                              backgroundColor: isDarkMode ? 'grey.900' : 'grey.50' 
+                            },
+                            '&:hover': {
+                              backgroundColor: isDarkMode ? 'grey.800' : 'grey.100'
+                            }
+                          }}
+                          data-testid={`table-row-${index}`}
+                        >
+                          <TableCell>
+                            <Typography 
+                              variant="body2" 
+                              fontFamily="monospace" 
+                              sx={{ 
+                                backgroundColor: 'action.hover', 
+                                p: 1, 
+                                borderRadius: 1,
+                                fontSize: '0.75rem'
+                              }}
+                            >
+                              {testCase.TestCaseID}
+                            </Typography>
+                          </TableCell>
+                          <TableCell>
+                            <Chip 
+                              label={testCase.TestCaseType || 'FUNCTIONAL'} 
+                              color={getTestCaseTypeColor(testCase.TestCaseType || 'FUNCTIONAL') as any}
+                              size="small"
+                              variant="outlined"
+                            />
+                          </TableCell>
+                          <TableCell>
+                            <Chip 
+                              label={testCase.Subtype || 'POSITIVE'} 
+                              color={getSubtypeColor(testCase.Subtype || 'POSITIVE') as any}
+                              size="small"
+                            />
+                          </TableCell>
+                          <TableCell sx={{ maxWidth: 300 }}>
+                            <Typography variant="body2" sx={{ wordWrap: 'break-word' }}>
+                              {testCase.TestDescription}
+                            </Typography>
+                          </TableCell>
+                          <TableCell sx={{ maxWidth: 300 }}>
+                            <Typography variant="body2" sx={{ wordWrap: 'break-word' }}>
+                              {testCase.ExpectedOutput}
+                            </Typography>
+                          </TableCell>
+                          <TableCell sx={{ maxWidth: 250 }}>
+                            {testCase.TestSteps && Array.isArray(testCase.TestSteps) ? (
+                              <Accordion elevation={0} sx={{ backgroundColor: 'transparent' }}>
+                                <AccordionSummary
+                                  expandIcon={<ExpandMore />}
+                                  sx={{ p: 0, minHeight: 'auto' }}
+                                >
+                                  <Typography variant="body2" color="primary">
+                                    {testCase.TestSteps.length} steps
+                                  </Typography>
+                                </AccordionSummary>
+                                <AccordionDetails sx={{ p: 0, pt: 1 }}>
+                                  <List dense sx={{ p: 0 }}>
+                                    {testCase.TestSteps.map((step, stepIndex) => (
+                                      <ListItem key={stepIndex} sx={{ p: 0, pl: 1 }}>
+                                        <ListItemText 
+                                          primary={
+                                            <Typography variant="body2" sx={{ fontSize: '0.75rem' }}>
+                                              {stepIndex + 1}. {step}
+                                            </Typography>
+                                          }
+                                        />
+                                      </ListItem>
+                                    ))}
+                                  </List>
+                                </AccordionDetails>
+                              </Accordion>
+                            ) : (
+                              <Typography variant="body2" sx={{ wordWrap: 'break-word', fontSize: '0.75rem' }}>
+                                {testCase.TestSteps || 'No steps defined'}
+                              </Typography>
+                            )}
+                          </TableCell>
+                          <TableCell sx={{ maxWidth: 300 }}>
+                            <Typography variant="body2" sx={{ wordWrap: 'break-word' }}>
+                              {testCase.PassFailCriteria}
+                            </Typography>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+              </Box>
+            )}
           </Paper>
         </Box>
       </Container>
