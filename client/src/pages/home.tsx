@@ -80,9 +80,6 @@ export default function Home() {
               <Typography variant="h6" component="h1" fontWeight="bold">
                 FHIR Test Case Generator
               </Typography>
-              <Typography variant="caption" color="text.secondary">
-                Powered by Google Vertex AI
-              </Typography>
             </Box>
           </Box>
           <IconButton
