@@ -7,8 +7,10 @@ import {
   Grid,
   Box,
   CircularProgress,
+  Paper,
+  Chip,
 } from '@mui/material';
-import { Settings, RocketLaunch } from '@mui/icons-material';
+import { Settings, RocketLaunch, Psychology, Speed } from '@mui/icons-material';
 import { useState } from 'react';
 
 interface GenerationFormProps {
@@ -29,13 +31,43 @@ export const GenerationForm = ({ onSubmit, loading, csvContent }: GenerationForm
   };
 
   return (
-    <Card elevation={3}>
-      <CardContent>
-        <Box display="flex" alignItems="center" gap={1} mb={3}>
-          <Settings color="primary" />
-          <Typography variant="h6" component="h2">
-            Generation Parameters
-          </Typography>
+    <Card elevation={4} sx={{ border: '1px solid', borderColor: 'primary.light' }}>
+      <CardContent sx={{ p: 4 }}>
+        <Box display="flex" alignItems="center" gap={2} mb={4}>
+          <Paper
+            sx={{
+              p: 1.5,
+              backgroundColor: 'primary.main',
+              color: 'white',
+              borderRadius: 2,
+            }}
+          >
+            <Psychology sx={{ fontSize: 28 }} />
+          </Paper>
+          <Box>
+            <Typography variant="h5" component="h2" fontWeight="600" color="primary.main">
+              AI Test Generation Parameters
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              Configure your healthcare data validation suite
+            </Typography>
+          </Box>
+        </Box>
+        
+        <Box display="flex" gap={1} mb={3}>
+          <Chip
+            icon={<Speed />}
+            label="Enterprise AI"
+            color="primary"
+            size="small"
+            variant="outlined"
+          />
+          <Chip
+            label="FHIR Compliant"
+            color="primary"
+            size="small"
+            variant="outlined"
+          />
         </Box>
 
         <Box component="form" onSubmit={handleSubmit}>
@@ -65,18 +97,31 @@ export const GenerationForm = ({ onSubmit, loading, csvContent }: GenerationForm
             </Grid>
 
             <Grid size={{ xs: 12 }}>
-              <Button
-                type="submit"
-                variant="contained"
-                size="large"
-                fullWidth
-                disabled={!csvContent || loading}
-                startIcon={loading ? <CircularProgress size={20} /> : <RocketLaunch />}
-                sx={{ py: 1.5 }}
-                data-testid="button-generate"
-              >
-                {loading ? 'Generating Test Cases...' : 'Generate Test Cases'}
-              </Button>
+              <Box display="flex" flexDirection="column" gap={2}>
+                <Button
+                  type="submit"
+                  variant="contained"
+                  size="large"
+                  fullWidth
+                  disabled={!csvContent || loading}
+                  startIcon={loading ? <CircularProgress size={24} color="inherit" /> : <RocketLaunch />}
+                  sx={{ 
+                    py: 2, 
+                    fontSize: '1.1rem',
+                    fontWeight: 600,
+                    background: 'linear-gradient(45deg, #CC0000 30%, #FF4444 90%)',
+                    '&:hover': {
+                      background: 'linear-gradient(45deg, #AA0000 30%, #DD2222 90%)',
+                    }
+                  }}
+                  data-testid="button-generate"
+                >
+                  {loading ? 'Processing Healthcare Data...' : 'Generate Comprehensive Test Suite'}
+                </Button>
+                <Typography variant="caption" color="text.secondary" textAlign="center">
+                  Powered by CVS Health's enterprise AI • HIPAA compliant processing
+                </Typography>
+              </Box>
             </Grid>
           </Grid>
         </Box>
