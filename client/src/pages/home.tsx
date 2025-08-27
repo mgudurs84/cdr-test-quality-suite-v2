@@ -90,23 +90,13 @@ export default function Home() {
               </Typography>
             </Box>
           </Box>
-          <Box display="flex" alignItems="center" gap={1}>
-            <Chip
-              icon={<Security />}
-              label="Enterprise Ready"
-              size="small"
-              color="primary"
-              variant="outlined"
-            />
-            <IconButton
-              onClick={toggleTheme}
-              color="primary"
-              data-testid="button-theme-toggle"
-              sx={{ ml: 1 }}
-            >
-              {isDarkMode ? <LightMode /> : <DarkMode />}
-            </IconButton>
-          </Box>
+          <IconButton
+            onClick={toggleTheme}
+            color="primary"
+            data-testid="button-theme-toggle"
+          >
+            {isDarkMode ? <LightMode /> : <DarkMode />}
+          </IconButton>
         </Toolbar>
       </AppBar>
 
