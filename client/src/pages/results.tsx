@@ -227,87 +227,145 @@ export default function Results() {
 
   return (
     <>
-      <AppBar position="static" elevation={1}>
-        <Toolbar>
+      <AppBar position="static" elevation={2} sx={{ backgroundColor: 'white', borderBottom: '3px solid', borderBottomColor: 'primary.main' }}>
+        <Toolbar sx={{ py: 1 }}>
           <IconButton
             edge="start"
-            color="inherit"
+            color="primary"
             onClick={() => setLocation('/')}
-            sx={{ mr: 2 }}
             data-testid="button-back"
+            sx={{ mr: 2 }}
           >
             <ArrowBack />
           </IconButton>
-          
-          <Box display="flex" alignItems="center" gap={2} flexGrow={1}>
-            <Paper
-              sx={{
-                p: 1,
-                backgroundColor: 'primary.main',
-                color: 'white',
-                borderRadius: 2,
-              }}
-            >
-              <MedicalServices />
-            </Paper>
-            <Box>
-              <Typography variant="h6" component="h1" fontWeight="bold">
-                CVS Data Quality Results
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                Comprehensive Test Cases for FHIR Excellence
-              </Typography>
-            </Box>
+          <Box
+            component="img"
+            src={cvsLogo}
+            alt="CVS Health Logo"
+            sx={{
+              height: 35,
+              width: 'auto',
+              borderRadius: 1,
+              mr: 2
+            }}
+          />
+          <Box sx={{ flexGrow: 1 }}>
+            <Typography variant="h5" component="h1" fontWeight="700" color="primary.main">
+              CVS Data Quality Suite
+            </Typography>
+            <Typography variant="body2" color="text.secondary" fontWeight="500">
+              Healthcare data validation results
+            </Typography>
           </Box>
-          
-          <IconButton
-            onClick={toggleTheme}
-            color="inherit"
-            data-testid="button-theme-toggle"
-          >
-            {isDarkMode ? <LightMode /> : <DarkMode />}
-          </IconButton>
+          <Box display="flex" alignItems="center" gap={1}>
+            <Chip
+              icon={<CheckCircle />}
+              label="Validation Complete"
+              color="success"
+              size="small"
+            />
+            <IconButton
+              onClick={toggleTheme}
+              color="primary"
+              data-testid="button-theme-toggle"
+            >
+              {isDarkMode ? <LightMode /> : <DarkMode />}
+            </IconButton>
+          </Box>
         </Toolbar>
       </AppBar>
 
       <Container maxWidth="lg" sx={{ py: 4 }}>
         <Box display="flex" flexDirection="column" gap={4}>
           {/* Action Buttons */}
-          <Paper sx={{ p: 3 }}>
-            <Box display="flex" gap={2} flexWrap="wrap">
-              <Button
-                variant="outlined"
-                startIcon={<ContentCopy />}
-                onClick={handleCopy}
-                data-testid="button-copy-json"
-              >
-                Copy JSON
-              </Button>
-              <Button
-                variant="outlined"
-                startIcon={<Download />}
-                onClick={handleDownload}
-                data-testid="button-download-json"
-              >
-                Download JSON
-              </Button>
-              <Button
-                variant="contained"
-                startIcon={<GitHub />}
-                onClick={handlePushToGitHub}
-                data-testid="button-push-github"
-              >
-                Push to GitHub
-              </Button>
-            </Box>
-          </Paper>
+          <Card elevation={4} sx={{ border: '1px solid', borderColor: 'primary.light' }}>
+            <CardContent sx={{ p: 4 }}>
+              <Box display="flex" alignItems="center" gap={2} mb={3}>
+                <Box
+                  sx={{
+                    p: 1.5,
+                    backgroundColor: 'primary.main',
+                    color: 'white',
+                    borderRadius: 2,
+                  }}
+                >
+                  <Analytics sx={{ fontSize: 28 }} />
+                </Box>
+                <Box>
+                  <Typography variant="h5" fontWeight="600" color="primary.main">
+                    Export & Integration
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    Share your healthcare validation results with your team
+                  </Typography>
+                </Box>
+              </Box>
+              <Box display="flex" gap={3} flexWrap="wrap">
+                <Button
+                  variant="outlined"
+                  size="large"
+                  startIcon={<ContentCopy />}
+                  onClick={handleCopy}
+                  data-testid="button-copy-json"
+                  sx={{ px: 3, py: 1.5 }}
+                >
+                  Copy Test Suite
+                </Button>
+                <Button
+                  variant="outlined"
+                  size="large"
+                  startIcon={<Download />}
+                  onClick={handleDownload}
+                  data-testid="button-download-json"
+                  sx={{ px: 3, py: 1.5 }}
+                >
+                  Download Results
+                </Button>
+                <Button
+                  variant="contained"
+                  size="large"
+                  startIcon={<GitHub />}
+                  onClick={handlePushToGitHub}
+                  data-testid="button-push-github"
+                  sx={{ 
+                    px: 3, 
+                    py: 1.5,
+                    background: 'linear-gradient(45deg, #CC0000 30%, #FF4444 90%)',
+                    '&:hover': {
+                      background: 'linear-gradient(45deg, #AA0000 30%, #DD2222 90%)',
+                    }
+                  }}
+                >
+                  Deploy to GitHub
+                </Button>
+              </Box>
+            </CardContent>
+          </Card>
 
           {/* Statistics Dashboard */}
           {stats && (
-            <Paper sx={{ p: 3 }}>
-              <Typography variant="h6" gutterBottom fontWeight="medium">
-                Test Case Statistics
-              </Typography>
+            <Card elevation={4} sx={{ border: '1px solid', borderColor: 'primary.light' }}>
+              <CardContent sx={{ p: 4 }}>
+                <Box display="flex" alignItems="center" gap={2} mb={3}>
+                  <Box
+                    sx={{
+                      p: 1.5,
+                      backgroundColor: 'primary.main',
+                      color: 'white',
+                      borderRadius: 2,
+                    }}
+                  >
+                    <HealthAndSafety sx={{ fontSize: 28 }} />
+                  </Box>
+                  <Box>
+                    <Typography variant="h5" fontWeight="600" color="primary.main">
+                      Healthcare Data Validation Statistics
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      Comprehensive test coverage analysis
+                    </Typography>
+                  </Box>
+                </Box>
               <Grid container spacing={3}>
                 <Grid size={{ xs: 12, md: 4 }}>
                   <Paper sx={{ p: 2, textAlign: 'center', backgroundColor: 'primary.light', color: 'primary.contrastText' }}>
@@ -356,11 +414,13 @@ export default function Results() {
                   </Paper>
                 </Grid>
               </Grid>
-            </Paper>
+              </CardContent>
+            </Card>
           )}
 
           {/* Tabbed Results View */}
-          <Paper sx={{ p: 3 }}>
+          <Card elevation={4} sx={{ border: '1px solid', borderColor: 'primary.light' }}>
+            <CardContent sx={{ p: 4 }}>
             <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
               <Tabs value={activeTab} onChange={handleTabChange} aria-label="results tabs">
                 <Tab 
@@ -552,7 +612,8 @@ export default function Results() {
                 </TableContainer>
               </Box>
             )}
-          </Paper>
+            </CardContent>
+          </Card>
         </Box>
       </Container>
 
