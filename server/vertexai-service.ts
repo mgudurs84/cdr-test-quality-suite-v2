@@ -73,91 +73,49 @@ IMPORTANT: Output only pure JSON without any markdown formatting or code blocks.
   async generateTestCases(request: TestCaseRequest): Promise<any> {
     try {
       console.log('🚀 Generating test cases with Vertex AI...');
-      
-      const prompt = this.generatePrompt(request.csv_mapping, request.batch_number);
-      
-      // For now, simulate the Vertex AI response with enhanced test cases
-      // This would be replaced with actual Vertex AI API call when credentials are configured
-      console.log('📡 Simulating Vertex AI Agent call...');
       console.log(`📝 Processing ${request.csv_mapping.split('\n').length - 1} CSV rows`);
       
-      // Simulate processing time
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      // Call the FastAPI wrapper running on localhost:5000
+      console.log('📡 Calling FastAPI wrapper on localhost:5000...');
       
-      // Generate comprehensive test cases based on CSV content
-      const csvRows = request.csv_mapping.split('\n').slice(1); // Skip header
-      const testCases = [];
-      let testCaseCounter = 1;
-      
-      for (const row of csvRows) {
-        if (row.trim()) {
-          const columns = row.split(',');
-          const sourceField = columns[0] || 'Unknown';
-          const targetResource = columns[1] || 'Resource';
-          const fhirAttribute = columns[2] || 'attribute';
-          
-          // Generate functional positive test
-          testCases.push({
-            TestCaseID: `B_${request.batch_number}_TC_${testCaseCounter.toString().padStart(3, '0')}_functional_positive`,
-            TestDescription: `Verify successful mapping of ${sourceField} to ${targetResource}.${fhirAttribute} with valid data`,
-            ExpectedOutput: `${targetResource} resource with ${fhirAttribute} correctly populated from ${sourceField}`,
-            TestSteps: [
-              `Provide valid data in ${sourceField}`,
-              `Transform to FHIR ${targetResource} resource`,
-              `Validate ${fhirAttribute} mapping`
-            ],
-            PassFailCriteria: `Test passes if ${fhirAttribute} is correctly mapped from ${sourceField}`,
-            TestCaseType: "FUNCTIONAL",
-            Subtype: "POSITIVE"
-          });
-          testCaseCounter++;
-          
-          // Generate functional negative test
-          testCases.push({
-            TestCaseID: `B_${request.batch_number}_TC_${testCaseCounter.toString().padStart(3, '0')}_functional_negative`,
-            TestDescription: `Verify handling of empty/missing ${sourceField} data`,
-            ExpectedOutput: `${targetResource} resource created without ${fhirAttribute} or with appropriate default`,
-            TestSteps: [
-              `Provide empty ${sourceField}`,
-              `Transform to FHIR ${targetResource} resource`,
-              `Validate error handling or default behavior`
-            ],
-            PassFailCriteria: `Test passes if system handles missing ${sourceField} gracefully`,
-            TestCaseType: "FUNCTIONAL",
-            Subtype: "NEGATIVE"
-          });
-          testCaseCounter++;
-          
-          // Generate edge case test
-          testCases.push({
-            TestCaseID: `B_${request.batch_number}_TC_${testCaseCounter.toString().padStart(3, '0')}_edge_positive`,
-            TestDescription: `Verify handling of edge case data in ${sourceField}`,
-            ExpectedOutput: `${targetResource} resource with ${fhirAttribute} handling special characters or boundary values`,
-            TestSteps: [
-              `Provide edge case data in ${sourceField}`,
-              `Transform to FHIR ${targetResource} resource`,
-              `Validate proper encoding and mapping`
-            ],
-            PassFailCriteria: `Test passes if edge case data is properly processed`,
-            TestCaseType: "EDGE",
-            Subtype: "POSITIVE"
-          });
-          testCaseCounter++;
-        }
-      }
-      
-      const result = {
-        TestCases: testCases,
-        StatisticalSummary: this.generateStatisticalSummary(testCases)
-      };
+      const response = await fetch('http://localhost:5000/generate_test_cases', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          csv_mapping: request.csv_mapping,
+          batch_number: request.batch_number,
+          user_id: request.user_id
+        })
+      });
 
-      console.log('✅ Test cases generated successfully!');
-      console.log(`📊 Generated ${testCases.length} test cases`);
+      if (!response.ok) {
+        throw new Error(`FastAPI service error: ${response.status} ${response.statusText}`);
+      }
+
+      const result = await response.json();
+      
+      // Check if the result has the expected structure
+      if (!result || !result.TestCases) {
+        console.log('⚠️ Unexpected response format from FastAPI service, using fallback');
+        return this.createFallbackResponse(request.batch_number);
+      }
+
+      console.log('✅ Test cases generated successfully via FastAPI service!');
+      console.log(`📊 Generated ${result.TestCases?.length || 0} test cases`);
       
       return result;
 
     } catch (error: any) {
       console.error('❌ Error generating test cases:', error);
+      
+      // If the FastAPI service is not available, fall back to mock data
+      if (error.message.includes('fetch') || error.message.includes('ECONNREFUSED')) {
+        console.log('⚠️ FastAPI service unavailable, using fallback response');
+        return this.createFallbackResponse(request.batch_number);
+      }
+      
       throw new Error(`Test case generation failed: ${error.message}`);
     }
   }
