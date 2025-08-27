@@ -75,10 +75,10 @@ IMPORTANT: Output only pure JSON without any markdown formatting or code blocks.
       console.log('🚀 Generating test cases with Vertex AI...');
       console.log(`📝 Processing ${request.csv_mapping.split('\n').length - 1} CSV rows`);
       
-      // Call the FastAPI wrapper running on localhost:5000
-      console.log('📡 Calling FastAPI wrapper on localhost:5000...');
+      // Call the FastAPI wrapper running on localhost:8000
+      console.log('📡 Calling FastAPI wrapper on localhost:8000...');
       
-      const response = await fetch('http://localhost:5000/generate_test_cases', {
+      const response = await fetch('http://localhost:8000/generate_test_cases', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
