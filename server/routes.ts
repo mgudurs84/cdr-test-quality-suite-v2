@@ -49,6 +49,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Chat endpoint for FHIR Expert Assistant
+  app.post("/api/chat", async (req, res) => {
+    try {
+      const { message, context } = req.body;
+      
+      if (!message || typeof message !== 'string') {
+        return res.status(400).json({
+          error: "Message is required"
+        });
+      }
+
+      console.log(`💬 Chat request: "${message.substring(0, 50)}..."`);
+      
+      const response = await vertexAIService.chat({
+        message,
+        context: context || {}
+      });
+
+      res.json(response);
+    } catch (error) {
+      console.error("❌ Error in chat:", error);
+      res.status(500).json({
+        success: false,
+        message: "I encountered an error. Please try again.",
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
   // Pytest Code Generation endpoint
   app.post("/api/generate_pytest", async (req, res) => {
     try {
