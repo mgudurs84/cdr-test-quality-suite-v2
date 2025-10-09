@@ -32,6 +32,10 @@ import {
   MenuItem,
   CircularProgress,
   Divider,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
 } from '@mui/material';
 import { 
   MedicalServices, 
@@ -80,6 +84,19 @@ export default function Results() {
     repo: '',
     branch: 'main',
     filePath: 'tests/test_fhir_validation.py',
+  });
+
+  // Code popup state
+  const [codePopup, setCodePopup] = useState<{
+    open: boolean;
+    testCase: any;
+    code: string;
+    loading: boolean;
+  }>({
+    open: false,
+    testCase: null,
+    code: '',
+    loading: false,
   });
 
   useEffect(() => {
@@ -371,6 +388,84 @@ export default function Results() {
     } finally {
       setIsGitHubUploading(false);
     }
+  };
+
+  // View pytest code for single test case
+  const handleViewCode = async (testCase: any) => {
+    setCodePopup({
+      open: true,
+      testCase,
+      code: '',
+      loading: true,
+    });
+
+    try {
+      const response = await fetch('/api/generate_pytest', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ selectedTestCases: [testCase] }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to generate pytest code');
+      }
+
+      const data = await response.json();
+      setCodePopup({
+        open: true,
+        testCase,
+        code: data.pytestCode,
+        loading: false,
+      });
+    } catch (error) {
+      console.error('Error generating pytest:', error);
+      setCodePopup({
+        open: true,
+        testCase,
+        code: '# Error generating pytest code. Please try again.',
+        loading: false,
+      });
+    }
+  };
+
+  // Copy code from popup
+  const handleCopyCodePopup = async () => {
+    try {
+      await navigator.clipboard.writeText(codePopup.code);
+      setSnackbar({
+        open: true,
+        message: 'Pytest code copied to clipboard!',
+        severity: 'success',
+      });
+    } catch (err) {
+      console.error('Failed to copy: ', err);
+      setSnackbar({
+        open: true,
+        message: 'Failed to copy code',
+        severity: 'error',
+      });
+    }
+  };
+
+  // Download code from popup
+  const handleDownloadCodePopup = () => {
+    const filename = `test_${codePopup.testCase?.TestCaseID || 'code'}.py`;
+    const blob = new Blob([codePopup.code], { type: 'text/x-python' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    setSnackbar({
+      open: true,
+      message: `Downloaded ${filename}`,
+      severity: 'success',
+    });
   };
 
   const getTestCaseTypeColor = (type: string) => {
@@ -947,6 +1042,9 @@ export default function Results() {
                         <TableCell sx={{ fontWeight: 'bold', backgroundColor: 'primary.main', color: 'primary.contrastText' }}>
                           Pass/Fail Criteria
                         </TableCell>
+                        <TableCell sx={{ fontWeight: 'bold', backgroundColor: 'primary.main', color: 'primary.contrastText', textAlign: 'center' }}>
+                          Actions
+                        </TableCell>
                       </TableRow>
                     </TableHead>
                     <TableBody>
@@ -1048,6 +1146,25 @@ export default function Results() {
                               {testCase.PassFailCriteria}
                             </Typography>
                           </TableCell>
+                          <TableCell sx={{ textAlign: 'center' }}>
+                            <Button
+                              variant="outlined"
+                              size="small"
+                              startIcon={<Code />}
+                              onClick={() => handleViewCode(testCase)}
+                              data-testid={`button-view-code-${testCase.TestCaseID}`}
+                              sx={{
+                                borderColor: 'success.main',
+                                color: 'success.main',
+                                '&:hover': {
+                                  borderColor: 'success.dark',
+                                  backgroundColor: 'success.light',
+                                },
+                              }}
+                            >
+                              View Code
+                            </Button>
+                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -1059,6 +1176,99 @@ export default function Results() {
           </Card>
         </Box>
       </Container>
+
+      {/* Code Popup Dialog */}
+      <Dialog
+        open={codePopup.open}
+        onClose={() => setCodePopup({ ...codePopup, open: false })}
+        maxWidth="md"
+        fullWidth
+        data-testid="dialog-pytest-code"
+      >
+        <DialogTitle sx={{ backgroundColor: 'success.main', color: 'white', display: 'flex', alignItems: 'center', gap: 2 }}>
+          <Code sx={{ fontSize: 28 }} />
+          <Box>
+            <Typography variant="h6" fontWeight="600">
+              Pytest Code
+            </Typography>
+            <Typography variant="body2" sx={{ opacity: 0.9 }}>
+              {codePopup.testCase?.TestCaseID || 'Test Case'}
+            </Typography>
+          </Box>
+        </DialogTitle>
+        <DialogContent sx={{ p: 3, mt: 2 }}>
+          {codePopup.loading ? (
+            <Box display="flex" justifyContent="center" alignItems="center" py={6}>
+              <CircularProgress size={40} color="success" />
+              <Typography variant="body1" ml={2} color="text.secondary">
+                Generating pytest code...
+              </Typography>
+            </Box>
+          ) : (
+            <>
+              <Paper
+                sx={{
+                  maxHeight: 500,
+                  overflow: 'auto',
+                  p: 3,
+                  backgroundColor: isDarkMode ? 'grey.900' : 'grey.50',
+                  border: 2,
+                  borderColor: 'success.light',
+                  fontFamily: 'monospace',
+                }}
+              >
+                <Typography
+                  component="pre"
+                  variant="body2"
+                  sx={{
+                    fontFamily: 'monospace',
+                    whiteSpace: 'pre-wrap',
+                    wordBreak: 'break-all',
+                    m: 0,
+                    fontSize: '0.875rem',
+                    lineHeight: 1.6,
+                    color: isDarkMode ? 'success.light' : 'success.dark',
+                  }}
+                  data-testid="popup-pytest-code"
+                >
+                  {codePopup.code}
+                </Typography>
+              </Paper>
+              
+              <Box display="flex" gap={2} mt={3}>
+                <Button
+                  variant="outlined"
+                  startIcon={<ContentCopy />}
+                  onClick={handleCopyCodePopup}
+                  data-testid="button-copy-code-popup"
+                  color="success"
+                >
+                  Copy Code
+                </Button>
+                <Button
+                  variant="outlined"
+                  startIcon={<Download />}
+                  onClick={handleDownloadCodePopup}
+                  data-testid="button-download-code-popup"
+                  color="success"
+                >
+                  Download .py File
+                </Button>
+              </Box>
+            </>
+          )}
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button
+            onClick={() => setCodePopup({ ...codePopup, open: false })}
+            variant="contained"
+            color="success"
+            data-testid="button-close-popup"
+          >
+            Close
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <Snackbar
         open={snackbar.open}
