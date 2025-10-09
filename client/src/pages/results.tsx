@@ -157,74 +157,6 @@ export default function Results() {
     });
   };
 
-  const handlePushToGitHub = () => {
-    if (!jsonData) return;
-    
-    // For now, show a simple prompt for GitHub details
-    const owner = prompt('Enter your GitHub username:');
-    const repo = prompt('Enter repository name (will be created if it doesn\'t exist):', 'fhir-test-cases');
-    
-    if (!owner || !repo) {
-      setSnackbar({
-        open: true,
-        message: 'GitHub push cancelled - username and repository name are required',
-        severity: 'warning',
-      });
-      return;
-    }
-
-    // Extract batch number from the first test case ID
-    const batchNumber = jsonData.TestCases[0]?.TestCaseID?.split('_')[1] || '001';
-    
-    // Call the GitHub API
-    pushToGitHubAPI({
-      testCases: jsonData,
-      owner,
-      repo,
-      batchNumber,
-      message: `Add FHIR test cases batch ${batchNumber} - ${new Date().toLocaleDateString()}`
-    });
-  };
-
-  const pushToGitHubAPI = async (data: {
-    testCases: any;
-    owner: string;
-    repo: string;
-    batchNumber: string;
-    message: string;
-  }) => {
-    try {
-      const response = await fetch('/api/push_to_github', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(data),
-      });
-
-      const result = await response.json();
-
-      if (result.success) {
-        setSnackbar({
-          open: true,
-          message: `Successfully pushed to GitHub! Repository: ${data.owner}/${data.repo}`,
-          severity: 'success',
-        });
-      } else {
-        setSnackbar({
-          open: true,
-          message: `Failed to push to GitHub: ${result.error}`,
-          severity: 'error',
-        });
-      }
-    } catch (error) {
-      setSnackbar({
-        open: true,
-        message: 'Error connecting to GitHub API. Please check your configuration.',
-        severity: 'error',
-      });
-    }
-  };
 
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
     setActiveTab(newValue);
@@ -614,23 +546,6 @@ export default function Results() {
                   sx={{ px: 3, py: 1.5 }}
                 >
                   Download Results
-                </Button>
-                <Button
-                  variant="contained"
-                  size="large"
-                  startIcon={<GitHub />}
-                  onClick={handlePushToGitHub}
-                  data-testid="button-push-github"
-                  sx={{ 
-                    px: 3, 
-                    py: 1.5,
-                    background: 'linear-gradient(45deg, #CC0000 30%, #FF4444 90%)',
-                    '&:hover': {
-                      background: 'linear-gradient(45deg, #AA0000 30%, #DD2222 90%)',
-                    }
-                  }}
-                >
-                  Deploy to GitHub
                 </Button>
               </Box>
             </CardContent>
