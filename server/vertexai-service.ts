@@ -1,5 +1,4 @@
 import { GoogleAuth } from 'google-auth-library';
-import { GoogleGenAI } from '@google/genai';
 
 interface VertexAIConfig {
   projectId: string;
@@ -25,7 +24,6 @@ interface ChatRequest {
 export class VertexAIService {
   private config: VertexAIConfig;
   private auth: GoogleAuth;
-  private gemini: GoogleGenAI;
 
   constructor() {
     this.config = {
@@ -37,11 +35,6 @@ export class VertexAIService {
     // Initialize Google Auth
     this.auth = new GoogleAuth({
       scopes: ['https://www.googleapis.com/auth/cloud-platform'],
-    });
-
-    // Initialize Gemini for chat
-    this.gemini = new GoogleGenAI({ 
-      apiKey: process.env.GEMINI_API_KEY || '' 
     });
   }
 
