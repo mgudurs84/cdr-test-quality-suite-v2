@@ -62,6 +62,7 @@ import {
   Assignment,
   BuildCircle,
   RocketLaunch,
+  FileDownload,
 } from '@mui/icons-material';
 import cvsLogo from '@assets/generated_images/CVS_Health_professional_logo_21ee5ea9.png';
 import { useState, useEffect } from 'react';
@@ -678,6 +679,23 @@ export default function Results() {
                   sx={{ px: 3, py: 1.5 }}
                 >
                   Download Results
+                </Button>
+                <Button
+                  variant="contained"
+                  size="large"
+                  startIcon={<FileDownload />}
+                  onClick={handleExportZephyr}
+                  data-testid="button-export-zephyr"
+                  sx={{ 
+                    px: 3, 
+                    py: 1.5,
+                    backgroundColor: 'success.main',
+                    '&:hover': {
+                      backgroundColor: 'success.dark',
+                    },
+                  }}
+                >
+                  Export to Zephyr CSV
                 </Button>
               </Box>
             </CardContent>
