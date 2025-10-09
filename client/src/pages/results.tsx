@@ -248,7 +248,7 @@ export default function Results() {
     }
   };
 
-  // Generate pytest code (calls backend API)
+  // Generate pytest code for selected test cases (opens popup)
   const handleGeneratePytest = async () => {
     if (selectedTestCases.size === 0) {
       setSnackbar({
@@ -259,11 +259,16 @@ export default function Results() {
       return;
     }
 
-    setIsPytestGenerating(true);
+    const selectedCases = jsonData?.TestCases.filter(tc => selectedTestCases.has(tc.TestCaseID)) || [];
     
+    setCodePopup({
+      open: true,
+      testCase: selectedCases.length === 1 ? selectedCases[0] : { TestCaseID: `${selectedCases.length} Test Cases` },
+      code: '',
+      loading: true,
+    });
+
     try {
-      const selectedCases = jsonData?.TestCases.filter(tc => selectedTestCases.has(tc.TestCaseID)) || [];
-      
       const response = await fetch('/api/generate_pytest', {
         method: 'POST',
         headers: {
@@ -277,21 +282,26 @@ export default function Results() {
       }
 
       const data = await response.json();
-      setPytestCode(data.pytestCode);
-      setSnackbar({
+      setPytestCode(data.pytestCode); // Store for GitHub deployment
+      setCodePopup({
         open: true,
-        message: `Successfully generated pytest code for ${selectedCases.length} test cases!`,
-        severity: 'success',
+        testCase: selectedCases.length === 1 ? selectedCases[0] : { TestCaseID: `${selectedCases.length} Test Cases` },
+        code: data.pytestCode,
+        loading: false,
       });
     } catch (error) {
       console.error('Error generating pytest:', error);
+      setCodePopup({
+        open: true,
+        testCase: selectedCases.length === 1 ? selectedCases[0] : { TestCaseID: `${selectedCases.length} Test Cases` },
+        code: '# Error generating pytest code. Please try again.',
+        loading: false,
+      });
       setSnackbar({
         open: true,
         message: 'Failed to generate pytest code. Please try again.',
         severity: 'error',
       });
-    } finally {
-      setIsPytestGenerating(false);
     }
   };
 
@@ -413,6 +423,7 @@ export default function Results() {
       }
 
       const data = await response.json();
+      setPytestCode(data.pytestCode); // Store for GitHub deployment
       setCodePopup({
         open: true,
         testCase,
@@ -697,147 +708,6 @@ export default function Results() {
             </Card>
           )}
 
-          {/* Test Case Selection & Pytest Generation */}
-          <Card elevation={4} sx={{ border: '1px solid', borderColor: 'primary.light' }}>
-            <CardContent sx={{ p: 4 }}>
-              <Box display="flex" alignItems="center" gap={2} mb={3}>
-                <Box
-                  sx={{
-                    p: 1.5,
-                    backgroundColor: 'primary.main',
-                    color: 'white',
-                    borderRadius: 2,
-                  }}
-                >
-                  <Code sx={{ fontSize: 28 }} />
-                </Box>
-                <Box sx={{ flexGrow: 1 }}>
-                  <Typography variant="h5" fontWeight="600" color="primary.main">
-                    Automated Pytest Generation
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    Select test cases and generate executable Python test code
-                  </Typography>
-                </Box>
-                {selectedTestCases.size > 0 && (
-                  <Chip
-                    label={`${selectedTestCases.size} selected`}
-                    color="primary"
-                    size="medium"
-                    data-testid="chip-selected-count"
-                  />
-                )}
-              </Box>
-              
-              <Box display="flex" gap={2} flexWrap="wrap">
-                <Button
-                  variant="contained"
-                  size="large"
-                  startIcon={isPytestGenerating ? <CircularProgress size={20} color="inherit" /> : <Code />}
-                  onClick={handleGeneratePytest}
-                  disabled={selectedTestCases.size === 0 || isPytestGenerating}
-                  data-testid="button-generate-pytest"
-                  sx={{ 
-                    px: 3, 
-                    py: 1.5,
-                    background: 'linear-gradient(45deg, #CC0000 30%, #FF4444 90%)',
-                    '&:hover': {
-                      background: 'linear-gradient(45deg, #AA0000 30%, #DD2222 90%)',
-                    },
-                    '&:disabled': {
-                      background: 'grey.400',
-                    }
-                  }}
-                >
-                  {isPytestGenerating ? 'Generating...' : 'Generate Pytest Code'}
-                </Button>
-                
-                {selectedTestCases.size === 0 && (
-                  <Typography variant="body2" color="text.secondary" sx={{ display: 'flex', alignItems: 'center' }}>
-                    Select test cases from the table below to generate pytest code
-                  </Typography>
-                )}
-              </Box>
-            </CardContent>
-          </Card>
-
-          {/* Pytest Code Viewer */}
-          {pytestCode && (
-            <Card elevation={4} sx={{ border: '1px solid', borderColor: 'success.light' }}>
-              <CardContent sx={{ p: 4 }}>
-                <Box display="flex" alignItems="center" gap={2} mb={3}>
-                  <Box
-                    sx={{
-                      p: 1.5,
-                      backgroundColor: 'success.main',
-                      color: 'white',
-                      borderRadius: 2,
-                    }}
-                  >
-                    <CheckCircle sx={{ fontSize: 28 }} />
-                  </Box>
-                  <Box sx={{ flexGrow: 1 }}>
-                    <Typography variant="h5" fontWeight="600" color="success.main">
-                      Generated Pytest Code
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      Ready to deploy and execute your FHIR validation tests
-                    </Typography>
-                  </Box>
-                </Box>
-                
-                <Paper
-                  sx={{
-                    maxHeight: 500,
-                    overflow: 'auto',
-                    p: 3,
-                    backgroundColor: isDarkMode ? 'grey.900' : 'grey.50',
-                    border: 2,
-                    borderColor: 'success.light',
-                    fontFamily: 'monospace',
-                  }}
-                  data-testid="pytest-code-viewer"
-                >
-                  <Typography
-                    component="pre"
-                    variant="body2"
-                    sx={{
-                      fontFamily: 'monospace',
-                      whiteSpace: 'pre-wrap',
-                      wordBreak: 'break-all',
-                      m: 0,
-                      fontSize: '0.875rem',
-                      lineHeight: 1.6,
-                      color: isDarkMode ? 'success.light' : 'success.dark',
-                    }}
-                  >
-                    {pytestCode}
-                  </Typography>
-                </Paper>
-                
-                <Box display="flex" gap={2} mt={3}>
-                  <Button
-                    variant="outlined"
-                    size="large"
-                    startIcon={<ContentCopy />}
-                    onClick={handleCopyPytest}
-                    data-testid="button-copy-pytest"
-                  >
-                    Copy Code
-                  </Button>
-                  <Button
-                    variant="outlined"
-                    size="large"
-                    startIcon={<Download />}
-                    onClick={handleDownloadPytest}
-                    data-testid="button-download-pytest"
-                  >
-                    Download .py File
-                  </Button>
-                </Box>
-              </CardContent>
-            </Card>
-          )}
 
           {/* GitHub Deployment */}
           {pytestCode && (
@@ -997,9 +867,39 @@ export default function Results() {
             {/* Table Tab */}
             {activeTab === 1 && (
               <Box>
-                <Typography variant="h6" gutterBottom fontWeight="medium">
-                  Test Cases Table View
-                </Typography>
+                <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
+                  <Typography variant="h6" fontWeight="medium">
+                    Test Cases Table View
+                  </Typography>
+                  
+                  {selectedTestCases.size > 0 && (
+                    <Box display="flex" gap={2} alignItems="center">
+                      <Chip
+                        label={`${selectedTestCases.size} selected`}
+                        color="primary"
+                        size="medium"
+                        data-testid="chip-selected-count"
+                      />
+                      <Button
+                        variant="contained"
+                        size="medium"
+                        startIcon={<Code />}
+                        onClick={handleGeneratePytest}
+                        data-testid="button-generate-selected"
+                        sx={{ 
+                          px: 3,
+                          background: 'linear-gradient(45deg, #CC0000 30%, #FF4444 90%)',
+                          '&:hover': {
+                            background: 'linear-gradient(45deg, #AA0000 30%, #DD2222 90%)',
+                          },
+                        }}
+                      >
+                        Generate Code for Selected ({selectedTestCases.size})
+                      </Button>
+                    </Box>
+                  )}
+                </Box>
+                
                 <TableContainer 
                   component={Paper} 
                   sx={{ 
