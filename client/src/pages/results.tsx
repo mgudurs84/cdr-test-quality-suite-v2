@@ -231,7 +231,7 @@ export default function Results() {
     }
   };
 
-  // Generate pytest code (using mock data for now)
+  // Generate pytest code (calls backend API)
   const handleGeneratePytest = async () => {
     if (selectedTestCases.size === 0) {
       setSnackbar({
@@ -244,54 +244,38 @@ export default function Results() {
 
     setIsPytestGenerating(true);
     
-    // Mock: Simulate API call delay
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    
-    // Mock pytest code
-    const selectedCases = jsonData?.TestCases.filter(tc => selectedTestCases.has(tc.TestCaseID)) || [];
-    const mockPytestCode = `import pytest
-from fhir_validator import FHIRValidator
-from datetime import datetime
+    try {
+      const selectedCases = jsonData?.TestCases.filter(tc => selectedTestCases.has(tc.TestCaseID)) || [];
+      
+      const response = await fetch('/api/generate_pytest', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ selectedTestCases: selectedCases }),
+      });
 
-class TestFHIRValidation:
-    """
-    FHIR Test Cases - Generated from CVS Data Quality Suite
-    Generated: ${new Date().toISOString()}
-    Total Test Cases: ${selectedCases.length}
-    """
-    
-    @pytest.fixture
-    def validator(self):
-        return FHIRValidator()
-${selectedCases.map((tc, idx) => `
-    def test_${tc.TestCaseID.toLowerCase().replace(/-/g, '_')}(self, validator):
-        """${tc.TestDescription}"""
-        # Test Steps:
-${tc.TestSteps && Array.isArray(tc.TestSteps) ? tc.TestSteps.map((step, i) => `        # ${i + 1}. ${step}`).join('\n') : '        # No steps defined'}
-        
-        # Expected Output: ${tc.ExpectedOutput}
-        result = validator.validate_test_case(
-            test_id="${tc.TestCaseID}",
-            test_type="${tc.TestCaseType}",
-            subtype="${tc.Subtype}"
-        )
-        
-        # Pass/Fail Criteria: ${tc.PassFailCriteria}
-        assert result.is_valid, f"Test ${tc.TestCaseID} failed: {result.error_message}"
-        assert result.output == "${tc.ExpectedOutput}"
-`).join('\n')}
+      if (!response.ok) {
+        throw new Error('Failed to generate pytest code');
+      }
 
-if __name__ == "__main__":
-    pytest.main([__file__, "-v"])
-`;
-
-    setPytestCode(mockPytestCode);
-    setIsPytestGenerating(false);
-    setSnackbar({
-      open: true,
-      message: `Successfully generated pytest code for ${selectedCases.length} test cases!`,
-      severity: 'success',
-    });
+      const data = await response.json();
+      setPytestCode(data.pytestCode);
+      setSnackbar({
+        open: true,
+        message: `Successfully generated pytest code for ${selectedCases.length} test cases!`,
+        severity: 'success',
+      });
+    } catch (error) {
+      console.error('Error generating pytest:', error);
+      setSnackbar({
+        open: true,
+        message: 'Failed to generate pytest code. Please try again.',
+        severity: 'error',
+      });
+    } finally {
+      setIsPytestGenerating(false);
+    }
   };
 
   // Copy pytest code
@@ -331,7 +315,7 @@ if __name__ == "__main__":
     });
   };
 
-  // Upload to GitHub and trigger Actions
+  // Upload to GitHub and trigger Actions (calls backend API)
   const handleUploadToGitHub = async () => {
     if (!pytestCode) {
       setSnackbar({
@@ -353,16 +337,40 @@ if __name__ == "__main__":
 
     setIsGitHubUploading(true);
     
-    // Mock: Simulate API call delay
-    await new Promise(resolve => setTimeout(resolve, 2500));
-    
-    // Mock success response
-    setIsGitHubUploading(false);
-    setSnackbar({
-      open: true,
-      message: `Successfully uploaded to ${githubConfig.repo} and triggered GitHub Actions!`,
-      severity: 'success',
-    });
+    try {
+      const response = await fetch('/api/push_pytest_to_github', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          pytestCode,
+          repo: githubConfig.repo,
+          branch: githubConfig.branch,
+          filePath: githubConfig.filePath,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to upload to GitHub');
+      }
+
+      const data = await response.json();
+      setSnackbar({
+        open: true,
+        message: `Successfully uploaded to ${githubConfig.repo} and triggered GitHub Actions!`,
+        severity: 'success',
+      });
+    } catch (error) {
+      console.error('Error uploading to GitHub:', error);
+      setSnackbar({
+        open: true,
+        message: 'Failed to upload to GitHub. Please try again.',
+        severity: 'error',
+      });
+    } finally {
+      setIsGitHubUploading(false);
+    }
   };
 
   const getTestCaseTypeColor = (type: string) => {
