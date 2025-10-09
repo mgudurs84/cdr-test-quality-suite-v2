@@ -17,6 +17,11 @@ class TestCaseRequest(BaseModel):
     batch_number: str = "001"
     user_id: str = "external_client"
 
+class ChatRequest(BaseModel):
+    message: str
+    context: dict = None
+    user_id: str = "chat_user"
+
 def extract_test_cases_simple(text):
     """Simple but effective test case extraction using known patterns"""
     test_cases = []
@@ -191,6 +196,39 @@ async def generate_test_cases(request: TestCaseRequest):
             
     except Exception as e:
         logger.error(f"❌ Error: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/chat")
+async def chat(request: ChatRequest):
+    """FHIR Expert Assistant chat endpoint"""
+    logger.info(f"💬 Received chat request: {request.message[:50]}...")
+    
+    client = ExternalFHIRAgentAccess(
+        project_id="vertex-ai-demo-468112",
+        location="us-central1"
+    )
+    
+    try:
+        logger.info("🤖 Sending message to Vertex AI agent...")
+        response = await client.chat(
+            message=request.message,
+            context=request.context,
+            user_id=request.user_id
+        )
+        
+        if response:
+            logger.info(f"✅ Chat response received: {len(response)} characters")
+            return {
+                "success": True,
+                "message": response,
+                "timestamp": None
+            }
+        else:
+            logger.error("❌ No response from chat agent")
+            raise HTTPException(status_code=500, detail="No response from FHIR Expert Assistant")
+            
+    except Exception as e:
+        logger.error(f"❌ Chat error: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/health")

@@ -1,5 +1,5 @@
 import vertexai
-from vertexai.preview import reasoning_engines as agent_engines
+from vertexai.preview import reasoning_engines
 import json
 import re
 
@@ -16,7 +16,8 @@ class ExternalFHIRAgentAccess:
         """
         self.project_id = project_id
         self.location = location
-        self.resource_name = "projects/869395420831/locations/us-central1/reasoningEngines/3620181616871079936"
+        # Extract just the resource ID from the full resource name
+        self.resource_id = "3620181616871079936"
         
         # Initialize Vertex AI with the deployed agent's project
         vertexai.init(
@@ -25,10 +26,11 @@ class ExternalFHIRAgentAccess:
         )
     
     def get_agent(self):
-        """Get the deployed agent instance"""
+        """Get the deployed agent instance using the correct SDK method"""
         try:
-            agent = agent_engines.get(self.resource_name)
-            print(f"✅ Connected to deployed agent: {self.resource_name}")
+            # Use the correct SDK method - ReasoningEngine constructor with ID only
+            agent = reasoning_engines.ReasoningEngine(self.resource_id)
+            print(f"✅ Connected to deployed agent: {self.resource_id}")
             return agent
         except Exception as e:
             print(f"❌ Failed to connect to agent: {e}")
