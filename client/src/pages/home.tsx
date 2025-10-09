@@ -83,7 +83,7 @@ export default function Home() {
             />
             <Box>
               <Typography variant="h5" component="h1" fontWeight="700" color="primary.main">
-                CVS Data Quality Suite
+                CDR Test Quality Suite
               </Typography>
               <Typography variant="body2" color="text.secondary" fontWeight="500">
                 Building a world of health around every data point

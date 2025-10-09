@@ -607,7 +607,7 @@ export default function Results() {
           />
           <Box sx={{ flexGrow: 1 }}>
             <Typography variant="h5" component="h1" fontWeight="700" color="primary.main">
-              CVS Data Quality Suite
+              CDR Test Quality Suite
             </Typography>
             <Typography variant="body2" color="text.secondary" fontWeight="500">
               Healthcare data validation results

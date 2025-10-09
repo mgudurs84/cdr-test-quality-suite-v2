@@ -70,7 +70,7 @@ from datetime import datetime
 
 class TestFHIRValidation:
     """
-    FHIR Test Cases - Generated from CVS Data Quality Suite
+    FHIR Test Cases - Generated from CDR Test Quality Suite
     Generated: ${new Date().toISOString()}
     Total Test Cases: ${selectedTestCases.length}
     """

@@ -1,10 +1,10 @@
-# FHIR Test Case Generator
+# CDR Test Quality Suite
 
 ## Overview
 
 This is a full-stack web application designed to generate comprehensive FHIR (Fast Healthcare Interoperability Resources) test cases from CSV mapping files. The application allows users to upload HL7/CCDA to FHIR mapping specifications and automatically generates detailed test cases covering positive, negative, and edge scenarios for healthcare data transformation validation.
 
-The system leverages Google Vertex AI for intelligent test case generation and provides an intuitive Material UI-based interface for file upload, parameter configuration, and interactive JSON result visualization.
+Branded as "CDR Test Quality Suite", the system leverages Google Vertex AI for intelligent test case generation and provides an intuitive Material UI-based interface for file upload, parameter configuration, and interactive JSON result visualization.
 
 ## User Preferences
 
