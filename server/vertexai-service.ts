@@ -1,4 +1,5 @@
 import { GoogleAuth } from 'google-auth-library';
+import { GoogleGenAI } from '@google/genai';
 
 interface VertexAIConfig {
   projectId: string;
@@ -12,9 +13,19 @@ interface TestCaseRequest {
   user_id: string;
 }
 
+interface ChatRequest {
+  message: string;
+  context?: {
+    testCases?: any[];
+    csvContent?: string;
+    selectedIds?: string[];
+  };
+}
+
 export class VertexAIService {
   private config: VertexAIConfig;
   private auth: GoogleAuth;
+  private gemini: GoogleGenAI;
 
   constructor() {
     this.config = {
@@ -26,6 +37,11 @@ export class VertexAIService {
     // Initialize Google Auth
     this.auth = new GoogleAuth({
       scopes: ['https://www.googleapis.com/auth/cloud-platform'],
+    });
+
+    // Initialize Gemini for chat
+    this.gemini = new GoogleGenAI({ 
+      apiKey: process.env.GEMINI_API_KEY || '' 
     });
   }
 
@@ -170,6 +186,97 @@ IMPORTANT: Output only pure JSON without any markdown formatting or code blocks.
         TotalTestCases: 1
       }
     };
+  }
+
+  // Chat method for FHIR Expert Assistant
+  async chat(request: ChatRequest): Promise<any> {
+    try {
+      console.log('💬 Processing chat request with Gemini...');
+      
+      // Build context-aware system prompt
+      const systemPrompt = `You are a FHIR/HL7 Expert Assistant for the CDR Test Quality Suite.
+
+Your expertise includes:
+- FHIR (Fast Healthcare Interoperability Resources) resource structures and standards
+- HL7 v2 message formats and segments
+- Common HL7 to FHIR mapping patterns
+- Healthcare data validation and testing best practices
+- Test case design and quality assurance
+
+You can help users:
+1. Understand FHIR resources and HL7 segments
+2. Analyze test cases and provide insights
+3. Suggest improvements to test coverage
+4. Explain mapping rules and transformations
+5. Answer questions about healthcare data standards
+
+When analyzing test cases, focus on:
+- Completeness of coverage
+- Edge cases and negative scenarios
+- Data validation rules
+- Potential issues or gaps
+
+Keep responses concise, practical, and focused on actionable insights.`;
+
+      // Build context from current page data
+      let contextInfo = '';
+      
+      if (request.context?.testCases && request.context.testCases.length > 0) {
+        const totalCases = request.context.testCases.length;
+        const functionalCount = request.context.testCases.filter(tc => tc.TestCaseType === 'FUNCTIONAL').length;
+        const regressionCount = request.context.testCases.filter(tc => tc.TestCaseType === 'REGRESSION').length;
+        const edgeCount = request.context.testCases.filter(tc => tc.TestCaseType === 'EDGE').length;
+        const positiveCount = request.context.testCases.filter(tc => tc.Subtype === 'POSITIVE').length;
+        const negativeCount = request.context.testCases.filter(tc => tc.Subtype === 'NEGATIVE').length;
+
+        contextInfo += `\n\nCurrent Test Suite Context:
+- Total Test Cases: ${totalCases}
+- Functional: ${functionalCount}, Regression: ${regressionCount}, Edge: ${edgeCount}
+- Positive: ${positiveCount}, Negative: ${negativeCount}`;
+
+        if (request.context.selectedIds && request.context.selectedIds.length > 0) {
+          contextInfo += `\n- User has selected ${request.context.selectedIds.length} test case(s)`;
+        }
+      }
+
+      if (request.context?.csvContent) {
+        const lines = request.context.csvContent.split('\n');
+        contextInfo += `\n\nCSV Mapping Information:
+- Total mapping rows: ${lines.length - 1}
+- First few rows:\n${lines.slice(0, 3).join('\n')}`;
+      }
+
+      // Combine user message with context
+      const fullPrompt = `${contextInfo}\n\nUser Question: ${request.message}`;
+
+      // Call Gemini API
+      const response = await this.gemini.models.generateContent({
+        model: 'gemini-2.5-flash',
+        config: {
+          systemInstruction: systemPrompt,
+        },
+        contents: fullPrompt,
+      });
+
+      const aiResponse = response.text || 'I apologize, but I could not generate a response.';
+
+      console.log('✅ Chat response generated successfully');
+
+      return {
+        success: true,
+        message: aiResponse,
+        timestamp: new Date().toISOString()
+      };
+
+    } catch (error: any) {
+      console.error('❌ Error in chat:', error);
+      return {
+        success: false,
+        message: 'I encountered an error processing your request. Please try again.',
+        error: error.message,
+        timestamp: new Date().toISOString()
+      };
+    }
   }
 }
 
