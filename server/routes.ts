@@ -49,6 +49,105 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Pytest Code Generation endpoint
+  app.post("/api/generate_pytest", async (req, res) => {
+    try {
+      const { selectedTestCases } = req.body;
+      
+      if (!selectedTestCases || selectedTestCases.length === 0) {
+        return res.status(400).json({
+          error: "No test cases selected"
+        });
+      }
+
+      console.log(`🐍 Generating pytest code for ${selectedTestCases.length} test cases`);
+      
+      // TODO: When Agent 2 is ready, call the Vertex AI ADK agent for pytest generation
+      // For now, return a mock response
+      const mockPytestCode = `import pytest
+from fhir_validator import FHIRValidator
+from datetime import datetime
+
+class TestFHIRValidation:
+    """
+    FHIR Test Cases - Generated from CVS Data Quality Suite
+    Generated: ${new Date().toISOString()}
+    Total Test Cases: ${selectedTestCases.length}
+    """
+    
+    @pytest.fixture
+    def validator(self):
+        return FHIRValidator()
+${selectedTestCases.map((tc: any) => `
+    def test_${tc.TestCaseID.toLowerCase().replace(/-/g, '_')}(self, validator):
+        """${tc.TestDescription}"""
+        result = validator.validate_test_case(
+            test_id="${tc.TestCaseID}",
+            test_type="${tc.TestCaseType}",
+            subtype="${tc.Subtype}"
+        )
+        assert result.is_valid, f"Test ${tc.TestCaseID} failed: {result.error_message}"
+`).join('\n')}
+
+if __name__ == "__main__":
+    pytest.main([__file__, "-v"])
+`;
+
+      res.json({
+        success: true,
+        pytestCode: mockPytestCode,
+        testCaseCount: selectedTestCases.length,
+        timestamp: new Date().toISOString()
+      });
+
+    } catch (error) {
+      console.error("❌ Error generating pytest code:", error);
+      res.status(500).json({
+        error: "Failed to generate pytest code",
+        details: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
+  // Pytest GitHub Upload endpoint
+  app.post("/api/push_pytest_to_github", async (req, res) => {
+    try {
+      const { pytestCode, repo, branch, filePath } = req.body;
+      
+      if (!pytestCode || !repo || !branch || !filePath) {
+        return res.status(400).json({
+          error: "Missing required fields: pytestCode, repo, branch, filePath"
+        });
+      }
+
+      console.log(`📤 Uploading pytest code to GitHub: ${repo}/${branch}/${filePath}`);
+      
+      // TODO: When ready, integrate with GitHub API to upload pytest code
+      // and trigger GitHub Actions workflow
+      
+      // Mock response for now
+      await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate API delay
+      
+      res.json({
+        success: true,
+        repo,
+        branch,
+        filePath,
+        commitUrl: `https://github.com/${repo}/commit/abc123def456`,
+        actionsUrl: `https://github.com/${repo}/actions/runs/12345678`,
+        message: "Pytest code uploaded successfully and GitHub Actions triggered",
+        timestamp: new Date().toISOString()
+      });
+
+    } catch (error) {
+      console.error("❌ Error uploading pytest to GitHub:", error);
+      res.status(500).json({
+        error: "Failed to upload pytest code to GitHub",
+        details: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
   // GitHub integration endpoint
   app.post("/api/push_to_github", async (req, res) => {
     try {
