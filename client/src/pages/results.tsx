@@ -473,20 +473,26 @@ export default function Results() {
     { 
       label: 'Test Cases Validated', 
       description: 'FHIR test cases generated successfully',
-      icon: <Assignment />,
-      completed: true
+      icon: <CheckCircle />,
+      completed: true,
+      color: '#4caf50', // Green
+      bgColor: '#e8f5e9'
     },
     { 
       label: 'Pytest Code Generated', 
       description: 'Automated test scripts created',
-      icon: <BuildCircle />,
-      completed: !!pytestCode
+      icon: <Code />,
+      completed: !!pytestCode,
+      color: '#2196f3', // Blue
+      bgColor: '#e3f2fd'
     },
     { 
       label: 'Deployed to GitHub', 
       description: 'Tests running in CI/CD pipeline',
       icon: <RocketLaunch />,
-      completed: deploymentSuccess
+      completed: deploymentSuccess,
+      color: '#ff9800', // Orange
+      bgColor: '#fff3e0'
     },
   ];
 
@@ -542,82 +548,96 @@ export default function Results() {
         </Toolbar>
       </AppBar>
 
-      {/* Progress Stepper */}
+      {/* Vertical Progress Tracker */}
       <Box sx={{ 
         backgroundColor: isDarkMode ? 'grey.900' : 'grey.50', 
         borderBottom: '1px solid',
         borderBottomColor: isDarkMode ? 'grey.800' : 'grey.200',
-        py: 3
+        py: 4
       }}>
         <Container maxWidth="lg">
-          <Stepper 
-            activeStep={activeStep - 1} 
-            alternativeLabel
+          <Box 
+            display="flex" 
+            flexDirection="column" 
+            gap={0} 
             data-testid="workflow-stepper"
-            connector={
-              <StepConnector 
-                sx={{
-                  '& .MuiStepConnector-line': {
-                    borderColor: 'primary.main',
-                    borderWidth: 2,
-                  }
-                }}
-              />
-            }
+            sx={{ maxWidth: '500px', margin: '0 auto' }}
           >
             {steps.map((step, index) => (
-              <Step key={step.label} completed={step.completed}>
-                <StepLabel
-                  StepIconComponent={() => (
-                    <Box
-                      sx={{
-                        width: 50,
-                        height: 50,
-                        borderRadius: '50%',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        backgroundColor: step.completed 
-                          ? 'primary.main' 
-                          : isDarkMode ? 'grey.700' : 'grey.300',
-                        color: step.completed ? 'white' : 'text.secondary',
+              <Box key={step.label} sx={{ position: 'relative' }}>
+                {/* Step Content */}
+                <Box display="flex" alignItems="flex-start" gap={3}>
+                  {/* Icon Circle */}
+                  <Box
+                    sx={{
+                      width: 56,
+                      height: 56,
+                      minWidth: 56,
+                      borderRadius: '50%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: step.completed 
+                        ? step.color
+                        : isDarkMode ? 'grey.700' : 'grey.300',
+                      color: 'white',
+                      transition: 'all 0.4s ease',
+                      boxShadow: step.completed 
+                        ? `0 6px 20px ${step.color}50`
+                        : 'none',
+                      position: 'relative',
+                      zIndex: 2,
+                    }}
+                    data-testid={`step-icon-${index}`}
+                  >
+                    {step.icon}
+                  </Box>
+                  
+                  {/* Text Content */}
+                  <Box sx={{ pt: 1, pb: index < steps.length - 1 ? 4 : 0, flex: 1 }}>
+                    <Typography 
+                      variant="h6" 
+                      fontWeight={step.completed ? 700 : 500}
+                      sx={{ 
+                        color: step.completed ? step.color : 'text.secondary',
                         transition: 'all 0.3s ease',
-                        border: 3,
-                        borderColor: step.completed ? 'primary.light' : 'transparent',
+                        mb: 0.5,
+                        fontSize: '1.1rem'
                       }}
-                      data-testid={`step-icon-${index}`}
+                      data-testid={`step-label-${index}`}
                     >
-                      {step.completed ? <CheckCircle sx={{ fontSize: 28 }} /> : step.icon}
-                    </Box>
-                  )}
-                  sx={{
-                    '& .MuiStepLabel-label': {
-                      mt: 1,
-                      fontWeight: step.completed ? 600 : 400,
-                      fontSize: '0.95rem',
-                      color: step.completed ? 'primary.main' : 'text.secondary',
-                    }
-                  }}
-                >
-                  <Typography 
-                    variant="body1" 
-                    fontWeight={step.completed ? 600 : 400}
-                    color={step.completed ? 'primary.main' : 'text.secondary'}
-                    data-testid={`step-label-${index}`}
-                  >
-                    {step.label}
-                  </Typography>
-                  <Typography 
-                    variant="caption" 
-                    color="text.secondary"
-                    sx={{ display: 'block', mt: 0.5 }}
-                  >
-                    {step.description}
-                  </Typography>
-                </StepLabel>
-              </Step>
+                      {step.label}
+                    </Typography>
+                    <Typography 
+                      variant="body2" 
+                      color="text.secondary"
+                      sx={{ fontSize: '0.9rem' }}
+                    >
+                      {step.description}
+                    </Typography>
+                  </Box>
+                </Box>
+
+                {/* Vertical Connector Line */}
+                {index < steps.length - 1 && (
+                  <Box
+                    sx={{
+                      position: 'absolute',
+                      left: '28px',
+                      top: '56px',
+                      width: '4px',
+                      height: 'calc(100% - 56px)',
+                      backgroundColor: steps[index + 1].completed 
+                        ? steps[index + 1].color 
+                        : isDarkMode ? 'grey.700' : 'grey.300',
+                      transition: 'all 0.4s ease',
+                      zIndex: 1,
+                    }}
+                  />
+                )}
+              </Box>
             ))}
-          </Stepper>
+          </Box>
         </Container>
       </Box>
 
