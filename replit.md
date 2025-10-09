@@ -41,12 +41,22 @@ The frontend follows a modular component architecture:
 - **GenerationForm**: Manages test case generation parameters (batch number, user ID)
 - **JsonResultViewer**: Displays generated test cases with Material UI styling and copy functionality
 - **ThemeProvider**: Manages application theming and dark/light mode switching
+- **ZephyrExport**: Converts and exports test cases to JIRA Zephyr-compatible CSV format
 
 ### API Integration
 - **Primary Endpoint**: `/api/generate_test_cases` for FHIR test case generation
 - **Request Format**: JSON payload containing CSV content, batch number, and user ID
 - **Response Format**: Structured JSON with test cases and statistical summary
 - **Validation**: Zod schemas for request/response validation
+
+### Export Features
+- **JSON Export**: Download test cases as formatted JSON file
+- **Zephyr CSV Export**: Export test cases in JIRA Zephyr-compatible CSV format
+  - **Field Mapping**: TestCaseID→Name, TestDescription→Objective, TestSteps→Numbered Plain Text
+  - **Priority Mapping**: FUNCTIONAL→High, REGRESSION→Medium, EDGE→Low
+  - **Auto-formatting**: Test steps converted to numbered format (1. Step\n2. Step)
+  - **CSV Escaping**: Proper handling of commas, quotes, and newlines
+  - **Import Ready**: Compatible with Zephyr Scale, Squad, and DC import wizards
 
 ### Build and Deployment
 - **Development**: Vite dev server with HMR and Express backend
