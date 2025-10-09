@@ -99,6 +99,9 @@ export default function Results() {
     loading: false,
   });
 
+  // GitHub deployment popup state
+  const [githubPopup, setGithubPopup] = useState(false);
+
   useEffect(() => {
     // Get JSON data from sessionStorage
     const storedData = sessionStorage.getItem('fhir-test-results');
@@ -383,6 +386,7 @@ export default function Results() {
       }
 
       const data = await response.json();
+      setGithubPopup(false); // Close popup on success
       setSnackbar({
         open: true,
         message: `Successfully uploaded to ${githubConfig.repo} and triggered GitHub Actions!`,
@@ -708,107 +712,6 @@ export default function Results() {
             </Card>
           )}
 
-
-          {/* GitHub Deployment */}
-          {pytestCode && (
-            <Card elevation={4} sx={{ border: '1px solid', borderColor: 'info.light' }}>
-              <CardContent sx={{ p: 4 }}>
-                <Box display="flex" alignItems="center" gap={2} mb={3}>
-                  <Box
-                    sx={{
-                      p: 1.5,
-                      backgroundColor: 'grey.800',
-                      color: 'white',
-                      borderRadius: 2,
-                    }}
-                  >
-                    <GitHub sx={{ fontSize: 28 }} />
-                  </Box>
-                  <Box sx={{ flexGrow: 1 }}>
-                    <Typography variant="h5" fontWeight="600" color="text.primary">
-                      Deploy to GitHub & Run Tests
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      Upload your pytest code and trigger automated GitHub Actions
-                    </Typography>
-                  </Box>
-                </Box>
-
-                <Grid container spacing={3} mb={3}>
-                  <Grid size={{ xs: 12, md: 6 }}>
-                    <TextField
-                      fullWidth
-                      label="Repository Name"
-                      placeholder="username/repository"
-                      value={githubConfig.repo}
-                      onChange={(e) => setGithubConfig({ ...githubConfig, repo: e.target.value })}
-                      helperText="Format: username/repo-name or organization/repo-name"
-                      data-testid="input-github-repo"
-                    />
-                  </Grid>
-                  <Grid size={{ xs: 12, md: 3 }}>
-                    <TextField
-                      fullWidth
-                      select
-                      label="Branch"
-                      value={githubConfig.branch}
-                      onChange={(e) => setGithubConfig({ ...githubConfig, branch: e.target.value })}
-                      data-testid="select-github-branch"
-                    >
-                      <MenuItem value="main">main</MenuItem>
-                      <MenuItem value="master">master</MenuItem>
-                      <MenuItem value="develop">develop</MenuItem>
-                      <MenuItem value="test">test</MenuItem>
-                    </TextField>
-                  </Grid>
-                  <Grid size={{ xs: 12, md: 3 }}>
-                    <TextField
-                      fullWidth
-                      label="File Path"
-                      value={githubConfig.filePath}
-                      onChange={(e) => setGithubConfig({ ...githubConfig, filePath: e.target.value })}
-                      helperText="Path in repository"
-                      data-testid="input-github-filepath"
-                    />
-                  </Grid>
-                </Grid>
-
-                <Divider sx={{ my: 3 }} />
-
-                <Box display="flex" gap={2} alignItems="center">
-                  <Button
-                    variant="contained"
-                    size="large"
-                    startIcon={isGitHubUploading ? <CircularProgress size={20} color="inherit" /> : <CloudUpload />}
-                    onClick={handleUploadToGitHub}
-                    disabled={!githubConfig.repo || isGitHubUploading}
-                    data-testid="button-upload-github"
-                    sx={{ 
-                      px: 4, 
-                      py: 1.5,
-                      backgroundColor: 'grey.800',
-                      '&:hover': {
-                        backgroundColor: 'grey.900',
-                      },
-                    }}
-                  >
-                    {isGitHubUploading ? 'Uploading...' : 'Upload & Trigger GitHub Actions'}
-                  </Button>
-                  
-                  <Button
-                    variant="outlined"
-                    size="large"
-                    startIcon={<PlayArrow />}
-                    disabled
-                    sx={{ px: 3, py: 1.5 }}
-                  >
-                    View Workflow Run
-                  </Button>
-                </Box>
-              </CardContent>
-            </Card>
-          )}
-
           {/* Tabbed Results View */}
           <Card elevation={4} sx={{ border: '1px solid', borderColor: 'primary.light' }}>
             <CardContent sx={{ p: 4 }}>
@@ -872,32 +775,52 @@ export default function Results() {
                     Test Cases Table View
                   </Typography>
                   
-                  {selectedTestCases.size > 0 && (
-                    <Box display="flex" gap={2} alignItems="center">
-                      <Chip
-                        label={`${selectedTestCases.size} selected`}
-                        color="primary"
-                        size="medium"
-                        data-testid="chip-selected-count"
-                      />
+                  <Box display="flex" gap={2} alignItems="center">
+                    {selectedTestCases.size > 0 && (
+                      <>
+                        <Chip
+                          label={`${selectedTestCases.size} selected`}
+                          color="primary"
+                          size="medium"
+                          data-testid="chip-selected-count"
+                        />
+                        <Button
+                          variant="contained"
+                          size="medium"
+                          startIcon={<Code />}
+                          onClick={handleGeneratePytest}
+                          data-testid="button-generate-selected"
+                          sx={{ 
+                            px: 3,
+                            background: 'linear-gradient(45deg, #CC0000 30%, #FF4444 90%)',
+                            '&:hover': {
+                              background: 'linear-gradient(45deg, #AA0000 30%, #DD2222 90%)',
+                            },
+                          }}
+                        >
+                          Generate Code for Selected ({selectedTestCases.size})
+                        </Button>
+                      </>
+                    )}
+                    {pytestCode && (
                       <Button
                         variant="contained"
                         size="medium"
-                        startIcon={<Code />}
-                        onClick={handleGeneratePytest}
-                        data-testid="button-generate-selected"
+                        startIcon={<GitHub />}
+                        onClick={() => setGithubPopup(true)}
+                        data-testid="button-deploy-github-toolbar"
                         sx={{ 
                           px: 3,
-                          background: 'linear-gradient(45deg, #CC0000 30%, #FF4444 90%)',
+                          backgroundColor: 'grey.800',
                           '&:hover': {
-                            background: 'linear-gradient(45deg, #AA0000 30%, #DD2222 90%)',
+                            backgroundColor: 'grey.900',
                           },
                         }}
                       >
-                        Generate Code for Selected ({selectedTestCases.size})
+                        Deploy to GitHub & Run Tests
                       </Button>
-                    </Box>
-                  )}
+                    )}
+                  </Box>
                 </Box>
                 
                 <TableContainer 
@@ -1166,6 +1089,85 @@ export default function Results() {
             data-testid="button-close-popup"
           >
             Close
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* GitHub Deployment Popup Dialog */}
+      <Dialog
+        open={githubPopup}
+        onClose={() => setGithubPopup(false)}
+        maxWidth="sm"
+        fullWidth
+        data-testid="dialog-github-deployment"
+      >
+        <DialogTitle sx={{ backgroundColor: 'grey.800', color: 'white', display: 'flex', alignItems: 'center', gap: 2 }}>
+          <GitHub sx={{ fontSize: 28 }} />
+          <Box>
+            <Typography variant="h6" fontWeight="600">
+              Deploy to GitHub & Run Tests
+            </Typography>
+            <Typography variant="body2" sx={{ opacity: 0.9 }}>
+              Configure your GitHub repository details
+            </Typography>
+          </Box>
+        </DialogTitle>
+        <DialogContent sx={{ p: 3, mt: 2 }}>
+          <Box display="flex" flexDirection="column" gap={3}>
+            <TextField
+              fullWidth
+              label="Repository Name"
+              placeholder="username/repository"
+              value={githubConfig.repo}
+              onChange={(e) => setGithubConfig({ ...githubConfig, repo: e.target.value })}
+              helperText="Format: username/repo-name or organization/repo-name"
+              data-testid="input-github-repo-popup"
+            />
+            <TextField
+              fullWidth
+              select
+              label="Branch"
+              value={githubConfig.branch}
+              onChange={(e) => setGithubConfig({ ...githubConfig, branch: e.target.value })}
+              data-testid="select-github-branch-popup"
+            >
+              <MenuItem value="main">main</MenuItem>
+              <MenuItem value="master">master</MenuItem>
+              <MenuItem value="develop">develop</MenuItem>
+              <MenuItem value="test">test</MenuItem>
+            </TextField>
+            <TextField
+              fullWidth
+              label="File Path"
+              value={githubConfig.filePath}
+              onChange={(e) => setGithubConfig({ ...githubConfig, filePath: e.target.value })}
+              helperText="Path in repository where the pytest file will be saved"
+              data-testid="input-github-filepath-popup"
+            />
+          </Box>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2, gap: 1 }}>
+          <Button
+            onClick={() => setGithubPopup(false)}
+            variant="outlined"
+            data-testid="button-cancel-github-popup"
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="contained"
+            startIcon={isGitHubUploading ? <CircularProgress size={20} color="inherit" /> : <CloudUpload />}
+            onClick={handleUploadToGitHub}
+            disabled={!githubConfig.repo || isGitHubUploading}
+            data-testid="button-upload-github-popup"
+            sx={{ 
+              backgroundColor: 'grey.800',
+              '&:hover': {
+                backgroundColor: 'grey.900',
+              },
+            }}
+          >
+            {isGitHubUploading ? 'Uploading...' : 'Upload & Trigger Actions'}
           </Button>
         </DialogActions>
       </Dialog>
