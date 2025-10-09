@@ -28,6 +28,11 @@ Preferred communication style: Simple, everyday language.
 - **CORS**: Enabled for cross-origin requests from the frontend
 - **Development**: Hot module replacement via Vite middleware in development mode
 - **Error Handling**: Centralized error middleware with structured error responses
+- **Vertex AI Integration**: Two-tier architecture
+  - **Node.js Layer**: Express server handles HTTP requests and orchestrates responses
+  - **Python FastAPI Layer**: Microservice on localhost:8000 provides direct Vertex AI Reasoning Engine access
+  - **Communication**: Node.js calls FastAPI endpoints which use Google Vertex AI SDK for Python
+  - **Benefits**: Leverages Python's native Vertex AI support while maintaining TypeScript frontend/backend
 
 ### Data Layer
 - **Database ORM**: Drizzle ORM configured for PostgreSQL
@@ -42,11 +47,20 @@ The frontend follows a modular component architecture:
 - **JsonResultViewer**: Displays generated test cases with Material UI styling and copy functionality
 - **ThemeProvider**: Manages application theming and dark/light mode switching
 - **ZephyrExport**: Converts and exports test cases to JIRA Zephyr-compatible CSV format
+- **ChatBot**: FHIR Expert Assistant chatbot with floating action button and sliding panel
+  - Context-aware responses using current test suite data
+  - Material UI-based interface with message history
+  - Integration with Vertex AI via FastAPI backend
 
 ### API Integration
-- **Primary Endpoint**: `/api/generate_test_cases` for FHIR test case generation
-- **Request Format**: JSON payload containing CSV content, batch number, and user ID
-- **Response Format**: Structured JSON with test cases and statistical summary
+- **Test Generation Endpoint**: `/api/generate_test_cases` for FHIR test case generation
+  - **Request Format**: JSON payload containing CSV content, batch number, and user ID
+  - **Response Format**: Structured JSON with test cases and statistical summary
+  - **Backend**: Calls FastAPI service on localhost:8000 which connects to Vertex AI Reasoning Engine
+- **Chat Endpoint**: `/api/chat` for FHIR Expert Assistant
+  - **Request Format**: JSON payload containing message and optional context (test cases, CSV, selections)
+  - **Response Format**: JSON with AI response message and timestamp
+  - **Backend**: Calls FastAPI service on localhost:8000 which uses Vertex AI agent sessions
 - **Validation**: Zod schemas for request/response validation
 
 ### Export Features
