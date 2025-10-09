@@ -27,6 +27,11 @@ import {
   ListItemText,
   Card,
   CardContent,
+  Checkbox,
+  TextField,
+  MenuItem,
+  CircularProgress,
+  Divider,
 } from '@mui/material';
 import { 
   MedicalServices, 
@@ -43,6 +48,9 @@ import {
   Analytics,
   Security,
   HealthAndSafety,
+  Code,
+  PlayArrow,
+  CloudUpload,
 } from '@mui/icons-material';
 import cvsLogo from '@assets/generated_images/CVS_Health_professional_logo_21ee5ea9.png';
 import { useState, useEffect } from 'react';
@@ -60,6 +68,19 @@ export default function Results() {
     message: string;
     severity: 'success' | 'error' | 'warning';
   }>({ open: false, message: '', severity: 'success' });
+  
+  // New state for pytest generation
+  const [selectedTestCases, setSelectedTestCases] = useState<Set<string>>(new Set());
+  const [pytestCode, setPytestCode] = useState<string>('');
+  const [isPytestGenerating, setIsPytestGenerating] = useState(false);
+  const [isGitHubUploading, setIsGitHubUploading] = useState(false);
+  
+  // GitHub deployment config
+  const [githubConfig, setGithubConfig] = useState({
+    repo: '',
+    branch: 'main',
+    filePath: 'tests/test_fhir_validation.py',
+  });
 
   useEffect(() => {
     // Get JSON data from sessionStorage
@@ -187,6 +208,161 @@ export default function Results() {
 
   const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
     setActiveTab(newValue);
+  };
+
+  // Test case selection handlers
+  const handleToggleTestCase = (testCaseId: string) => {
+    const newSelected = new Set(selectedTestCases);
+    if (newSelected.has(testCaseId)) {
+      newSelected.delete(testCaseId);
+    } else {
+      newSelected.add(testCaseId);
+    }
+    setSelectedTestCases(newSelected);
+  };
+
+  const handleSelectAll = () => {
+    if (!jsonData) return;
+    if (selectedTestCases.size === jsonData.TestCases.length) {
+      setSelectedTestCases(new Set());
+    } else {
+      const allIds = new Set(jsonData.TestCases.map(tc => tc.TestCaseID));
+      setSelectedTestCases(allIds);
+    }
+  };
+
+  // Generate pytest code (using mock data for now)
+  const handleGeneratePytest = async () => {
+    if (selectedTestCases.size === 0) {
+      setSnackbar({
+        open: true,
+        message: 'Please select at least one test case',
+        severity: 'warning',
+      });
+      return;
+    }
+
+    setIsPytestGenerating(true);
+    
+    // Mock: Simulate API call delay
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    
+    // Mock pytest code
+    const selectedCases = jsonData?.TestCases.filter(tc => selectedTestCases.has(tc.TestCaseID)) || [];
+    const mockPytestCode = `import pytest
+from fhir_validator import FHIRValidator
+from datetime import datetime
+
+class TestFHIRValidation:
+    """
+    FHIR Test Cases - Generated from CVS Data Quality Suite
+    Generated: ${new Date().toISOString()}
+    Total Test Cases: ${selectedCases.length}
+    """
+    
+    @pytest.fixture
+    def validator(self):
+        return FHIRValidator()
+${selectedCases.map((tc, idx) => `
+    def test_${tc.TestCaseID.toLowerCase().replace(/-/g, '_')}(self, validator):
+        """${tc.TestDescription}"""
+        # Test Steps:
+${tc.TestSteps && Array.isArray(tc.TestSteps) ? tc.TestSteps.map((step, i) => `        # ${i + 1}. ${step}`).join('\n') : '        # No steps defined'}
+        
+        # Expected Output: ${tc.ExpectedOutput}
+        result = validator.validate_test_case(
+            test_id="${tc.TestCaseID}",
+            test_type="${tc.TestCaseType}",
+            subtype="${tc.Subtype}"
+        )
+        
+        # Pass/Fail Criteria: ${tc.PassFailCriteria}
+        assert result.is_valid, f"Test ${tc.TestCaseID} failed: {result.error_message}"
+        assert result.output == "${tc.ExpectedOutput}"
+`).join('\n')}
+
+if __name__ == "__main__":
+    pytest.main([__file__, "-v"])
+`;
+
+    setPytestCode(mockPytestCode);
+    setIsPytestGenerating(false);
+    setSnackbar({
+      open: true,
+      message: `Successfully generated pytest code for ${selectedCases.length} test cases!`,
+      severity: 'success',
+    });
+  };
+
+  // Copy pytest code
+  const handleCopyPytest = async () => {
+    try {
+      await navigator.clipboard.writeText(pytestCode);
+      setSnackbar({
+        open: true,
+        message: 'Pytest code copied to clipboard!',
+        severity: 'success',
+      });
+    } catch (err) {
+      setSnackbar({
+        open: true,
+        message: 'Failed to copy pytest code',
+        severity: 'error',
+      });
+    }
+  };
+
+  // Download pytest code
+  const handleDownloadPytest = () => {
+    const blob = new Blob([pytestCode], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `test_fhir_validation_${new Date().toISOString().split('T')[0]}.py`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    
+    setSnackbar({
+      open: true,
+      message: 'Pytest file downloaded successfully!',
+      severity: 'success',
+    });
+  };
+
+  // Upload to GitHub and trigger Actions
+  const handleUploadToGitHub = async () => {
+    if (!pytestCode) {
+      setSnackbar({
+        open: true,
+        message: 'Please generate pytest code first',
+        severity: 'warning',
+      });
+      return;
+    }
+
+    if (!githubConfig.repo) {
+      setSnackbar({
+        open: true,
+        message: 'Please enter a repository name',
+        severity: 'warning',
+      });
+      return;
+    }
+
+    setIsGitHubUploading(true);
+    
+    // Mock: Simulate API call delay
+    await new Promise(resolve => setTimeout(resolve, 2500));
+    
+    // Mock success response
+    setIsGitHubUploading(false);
+    setSnackbar({
+      open: true,
+      message: `Successfully uploaded to ${githubConfig.repo} and triggered GitHub Actions!`,
+      severity: 'success',
+    });
   };
 
   const getTestCaseTypeColor = (type: string) => {
@@ -491,6 +667,15 @@ export default function Results() {
                   <Table stickyHeader data-testid="test-cases-table">
                     <TableHead>
                       <TableRow>
+                        <TableCell sx={{ fontWeight: 'bold', backgroundColor: 'primary.main', color: 'primary.contrastText', width: 50 }}>
+                          <Checkbox
+                            checked={jsonData && selectedTestCases.size === jsonData.TestCases.length && jsonData.TestCases.length > 0}
+                            indeterminate={selectedTestCases.size > 0 && jsonData && selectedTestCases.size < jsonData.TestCases.length}
+                            onChange={handleSelectAll}
+                            sx={{ color: 'white', '&.Mui-checked': { color: 'white' }, '&.MuiCheckbox-indeterminate': { color: 'white' } }}
+                            data-testid="checkbox-select-all"
+                          />
+                        </TableCell>
                         <TableCell sx={{ fontWeight: 'bold', backgroundColor: 'primary.main', color: 'primary.contrastText' }}>
                           Test Case ID
                         </TableCell>
@@ -524,10 +709,18 @@ export default function Results() {
                             },
                             '&:hover': {
                               backgroundColor: isDarkMode ? 'grey.800' : 'grey.100'
-                            }
+                            },
+                            backgroundColor: selectedTestCases.has(testCase.TestCaseID) ? (isDarkMode ? 'action.selected' : 'primary.light') : undefined,
                           }}
                           data-testid={`table-row-${index}`}
                         >
+                          <TableCell>
+                            <Checkbox
+                              checked={selectedTestCases.has(testCase.TestCaseID)}
+                              onChange={() => handleToggleTestCase(testCase.TestCaseID)}
+                              data-testid={`checkbox-${testCase.TestCaseID}`}
+                            />
+                          </TableCell>
                           <TableCell>
                             <Typography 
                               variant="body2" 
