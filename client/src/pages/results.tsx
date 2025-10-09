@@ -548,101 +548,11 @@ export default function Results() {
         </Toolbar>
       </AppBar>
 
-      {/* Vertical Progress Tracker */}
-      <Box sx={{ 
-        backgroundColor: isDarkMode ? 'grey.900' : 'grey.50', 
-        borderBottom: '1px solid',
-        borderBottomColor: isDarkMode ? 'grey.800' : 'grey.200',
-        py: 4
-      }}>
-        <Container maxWidth="lg">
-          <Box 
-            display="flex" 
-            flexDirection="column" 
-            gap={0} 
-            data-testid="workflow-stepper"
-            sx={{ maxWidth: '500px', margin: '0 auto' }}
-          >
-            {steps.map((step, index) => (
-              <Box key={step.label} sx={{ position: 'relative' }}>
-                {/* Step Content */}
-                <Box display="flex" alignItems="flex-start" gap={3}>
-                  {/* Icon Circle */}
-                  <Box
-                    sx={{
-                      width: 56,
-                      height: 56,
-                      minWidth: 56,
-                      borderRadius: '50%',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: step.completed 
-                        ? step.color
-                        : isDarkMode ? 'grey.700' : 'grey.300',
-                      color: 'white',
-                      transition: 'all 0.4s ease',
-                      boxShadow: step.completed 
-                        ? `0 6px 20px ${step.color}50`
-                        : 'none',
-                      position: 'relative',
-                      zIndex: 2,
-                    }}
-                    data-testid={`step-icon-${index}`}
-                  >
-                    {step.icon}
-                  </Box>
-                  
-                  {/* Text Content */}
-                  <Box sx={{ pt: 1, pb: index < steps.length - 1 ? 4 : 0, flex: 1 }}>
-                    <Typography 
-                      variant="h6" 
-                      fontWeight={step.completed ? 700 : 500}
-                      sx={{ 
-                        color: step.completed ? step.color : 'text.secondary',
-                        transition: 'all 0.3s ease',
-                        mb: 0.5,
-                        fontSize: '1.1rem'
-                      }}
-                      data-testid={`step-label-${index}`}
-                    >
-                      {step.label}
-                    </Typography>
-                    <Typography 
-                      variant="body2" 
-                      color="text.secondary"
-                      sx={{ fontSize: '0.9rem' }}
-                    >
-                      {step.description}
-                    </Typography>
-                  </Box>
-                </Box>
-
-                {/* Vertical Connector Line */}
-                {index < steps.length - 1 && (
-                  <Box
-                    sx={{
-                      position: 'absolute',
-                      left: '28px',
-                      top: '56px',
-                      width: '4px',
-                      height: 'calc(100% - 56px)',
-                      backgroundColor: steps[index + 1].completed 
-                        ? steps[index + 1].color 
-                        : isDarkMode ? 'grey.700' : 'grey.300',
-                      transition: 'all 0.4s ease',
-                      zIndex: 1,
-                    }}
-                  />
-                )}
-              </Box>
-            ))}
-          </Box>
-        </Container>
-      </Box>
-
-      <Container maxWidth="lg" sx={{ py: 4 }}>
-        <Box display="flex" flexDirection="column" gap={4}>
+      <Container maxWidth="xl" sx={{ py: 4 }}>
+        <Box display="flex" gap={4} flexDirection={{ xs: 'column', lg: 'row' }}>
+          {/* Main Content - Left Side */}
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Box display="flex" flexDirection="column" gap={4}>
           {/* Action Buttons */}
           <Card elevation={4} sx={{ border: '1px solid', borderColor: 'primary.light' }}>
             <CardContent sx={{ p: 4 }}>
@@ -1052,6 +962,109 @@ export default function Results() {
             )}
             </CardContent>
           </Card>
+            </Box>
+          </Box>
+
+          {/* Vertical Progress Tracker - Right Side */}
+          <Box sx={{ width: { xs: '100%', lg: '360px' }, flexShrink: 0 }}>
+            <Box
+              sx={{
+                position: 'sticky',
+                top: 20,
+                backgroundColor: isDarkMode ? 'grey.900' : 'white',
+                borderRadius: 3,
+                p: 3,
+                border: '1px solid',
+                borderColor: isDarkMode ? 'grey.800' : 'grey.200',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+              }}
+            >
+              <Typography variant="h6" fontWeight="700" mb={3} color="primary.main">
+                Workflow Progress
+              </Typography>
+              <Box 
+                display="flex" 
+                flexDirection="column" 
+                gap={0} 
+                data-testid="workflow-stepper"
+              >
+                {steps.map((step, index) => (
+                  <Box key={step.label} sx={{ position: 'relative' }}>
+                    {/* Step Content */}
+                    <Box display="flex" alignItems="flex-start" gap={2}>
+                      {/* Icon Circle */}
+                      <Box
+                        sx={{
+                          width: 48,
+                          height: 48,
+                          minWidth: 48,
+                          borderRadius: '50%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          backgroundColor: step.completed 
+                            ? step.color
+                            : isDarkMode ? 'grey.700' : 'grey.300',
+                          color: 'white',
+                          transition: 'all 0.4s ease',
+                          boxShadow: step.completed 
+                            ? `0 6px 20px ${step.color}50`
+                            : 'none',
+                          position: 'relative',
+                          zIndex: 2,
+                        }}
+                        data-testid={`step-icon-${index}`}
+                      >
+                        {step.icon}
+                      </Box>
+                      
+                      {/* Text Content */}
+                      <Box sx={{ pt: 0.5, pb: index < steps.length - 1 ? 3.5 : 0, flex: 1 }}>
+                        <Typography 
+                          variant="subtitle1" 
+                          fontWeight={step.completed ? 700 : 500}
+                          sx={{ 
+                            color: step.completed ? step.color : 'text.secondary',
+                            transition: 'all 0.3s ease',
+                            mb: 0.5,
+                            fontSize: '1rem'
+                          }}
+                          data-testid={`step-label-${index}`}
+                        >
+                          {step.label}
+                        </Typography>
+                        <Typography 
+                          variant="caption" 
+                          color="text.secondary"
+                          sx={{ fontSize: '0.8rem', display: 'block' }}
+                        >
+                          {step.description}
+                        </Typography>
+                      </Box>
+                    </Box>
+
+                    {/* Vertical Connector Line */}
+                    {index < steps.length - 1 && (
+                      <Box
+                        sx={{
+                          position: 'absolute',
+                          left: '24px',
+                          top: '48px',
+                          width: '3px',
+                          height: 'calc(100% - 48px)',
+                          backgroundColor: steps[index + 1].completed 
+                            ? steps[index + 1].color 
+                            : isDarkMode ? 'grey.700' : 'grey.300',
+                          transition: 'all 0.4s ease',
+                          zIndex: 1,
+                        }}
+                      />
+                    )}
+                  </Box>
+                ))}
+              </Box>
+            </Box>
+          </Box>
         </Box>
       </Container>
 
