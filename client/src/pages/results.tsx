@@ -69,6 +69,7 @@ import { useState, useEffect } from 'react';
 import { useLocation } from 'wouter';
 import { useTheme } from '@/components/ThemeProvider';
 import type { TestCaseResponse } from '@shared/schema';
+import { ChatBot } from '@/components/ChatBot';
 
 export default function Results() {
   const { isDarkMode, toggleTheme } = useTheme();
@@ -1349,6 +1350,15 @@ export default function Results() {
           {snackbar.message}
         </Alert>
       </Snackbar>
+
+      {/* FHIR Expert Assistant Chatbot */}
+      <ChatBot
+        context={{
+          testCases: jsonData?.TestCases || [],
+          csvContent: sessionStorage.getItem('csv-content') || '',
+          selectedIds: Array.from(selectedTestCases),
+        }}
+      />
     </>
   );
 }
