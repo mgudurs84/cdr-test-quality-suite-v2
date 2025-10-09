@@ -56,7 +56,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       if (!message || typeof message !== 'string') {
         return res.status(400).json({
-          error: "Message is required"
+          success: false,
+          message: "Message is required",
+          error: "Invalid request"
         });
       }
 
@@ -67,13 +69,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         context: context || {}
       });
 
+      // Return the response from the service, respecting its success flag
+      if (response.success === false) {
+        // Use the statusCode from the service if provided, otherwise default to 500
+        const statusCode = (response as any).statusCode || 500;
+        return res.status(statusCode).json(response);
+      }
+
       res.json(response);
     } catch (error) {
       console.error("❌ Error in chat:", error);
       res.status(500).json({
         success: false,
         message: "I encountered an error. Please try again.",
-        error: error instanceof Error ? error.message : "Unknown error"
+        error: error instanceof Error ? error.message : "Unknown error",
+        timestamp: new Date().toISOString()
       });
     }
   });

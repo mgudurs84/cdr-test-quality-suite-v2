@@ -201,17 +201,28 @@ IMPORTANT: Output only pure JSON without any markdown formatting or code blocks.
         })
       });
 
-      if (!response.ok) {
-        throw new Error(`FastAPI chat service error: ${response.status} ${response.statusText}`);
-      }
-
+      // Always parse the body, even on error responses
       const result = await response.json();
+
+      if (!response.ok) {
+        // FastAPI returned an HTTP error - propagate it with details
+        console.log(`⚠️ FastAPI chat service error: ${response.status}`);
+        return {
+          success: false,
+          message: result.message || result.detail || 'Chat service error',
+          error: result.error || `HTTP ${response.status}: ${response.statusText}`,
+          statusCode: response.status,
+          timestamp: new Date().toISOString()
+        };
+      }
       
       console.log('✅ Chat response generated successfully via Vertex AI!');
 
+      // Return the FastAPI response verbatim, preserving the success flag
       return {
-        success: result.success || true,
+        success: result.success !== undefined ? result.success : true,
         message: result.message || 'I apologize, but I could not generate a response.',
+        error: result.error,
         timestamp: new Date().toISOString()
       };
 
