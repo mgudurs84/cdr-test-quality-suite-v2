@@ -426,6 +426,88 @@ export default function Results() {
     });
   };
 
+  // Export to Zephyr CSV
+  const handleExportZephyr = () => {
+    if (!jsonData) return;
+
+    // Helper function to escape CSV values
+    const escapeCSV = (value: string) => {
+      if (value.includes(',') || value.includes('"') || value.includes('\n')) {
+        return `"${value.replace(/"/g, '""')}"`;
+      }
+      return value;
+    };
+
+    // Helper function to map priority
+    const getPriority = (testType: string) => {
+      switch (testType) {
+        case 'FUNCTIONAL':
+          return 'High';
+        case 'REGRESSION':
+          return 'Medium';
+        case 'EDGE':
+          return 'Low';
+        default:
+          return 'Medium';
+      }
+    };
+
+    // Helper function to format test steps as numbered plain text
+    const formatTestSteps = (steps: string[]) => {
+      return steps.map((step, index) => `${index + 1}. ${step}`).join('\n');
+    };
+
+    // Create CSV headers
+    const headers = [
+      'Name',
+      'Objective',
+      'Priority',
+      'Status',
+      'Component',
+      'Labels',
+      'Test Script Plain Text',
+      'Expected Result'
+    ];
+
+    // Create CSV rows
+    const rows = jsonData.TestCases.map(testCase => {
+      const testStepsText = Array.isArray(testCase.TestSteps) 
+        ? formatTestSteps(testCase.TestSteps)
+        : testCase.TestSteps || '';
+
+      return [
+        escapeCSV(testCase.TestCaseID),
+        escapeCSV(testCase.TestDescription),
+        getPriority(testCase.TestCaseType),
+        'Draft',
+        escapeCSV(testCase.TestCaseType),
+        escapeCSV(testCase.Subtype),
+        escapeCSV(testStepsText),
+        escapeCSV(testCase.PassFailCriteria)
+      ].join(',');
+    });
+
+    // Combine headers and rows
+    const csvContent = [headers.join(','), ...rows].join('\n');
+
+    // Create and download file
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'fhir_test_cases_zephyr.csv';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    setSnackbar({
+      open: true,
+      message: 'Zephyr CSV exported successfully!',
+      severity: 'success',
+    });
+  };
+
   const getTestCaseTypeColor = (type: string) => {
     switch (type) {
       case 'FUNCTIONAL':
