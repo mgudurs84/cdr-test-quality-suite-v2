@@ -36,6 +36,10 @@ import {
   DialogTitle,
   DialogContent,
   DialogActions,
+  Stepper,
+  Step,
+  StepLabel,
+  StepConnector,
 } from '@mui/material';
 import { 
   MedicalServices, 
@@ -55,6 +59,9 @@ import {
   Code,
   PlayArrow,
   CloudUpload,
+  Assignment,
+  BuildCircle,
+  RocketLaunch,
 } from '@mui/icons-material';
 import cvsLogo from '@assets/generated_images/CVS_Health_professional_logo_21ee5ea9.png';
 import { useState, useEffect } from 'react';
@@ -101,6 +108,9 @@ export default function Results() {
 
   // GitHub deployment popup state
   const [githubPopup, setGithubPopup] = useState(false);
+
+  // Stepper state
+  const [deploymentSuccess, setDeploymentSuccess] = useState(false);
 
   useEffect(() => {
     // Get JSON data from sessionStorage
@@ -319,6 +329,7 @@ export default function Results() {
 
       const data = await response.json();
       setGithubPopup(false); // Close popup on success
+      setDeploymentSuccess(true); // Mark deployment as successful
       setSnackbar({
         open: true,
         message: `Successfully uploaded to ${githubConfig.repo} and triggered GitHub Actions!`,
@@ -451,6 +462,36 @@ export default function Results() {
 
   const stats = jsonData.StatisticalSummary;
 
+  // Calculate active step based on progress
+  const getActiveStep = () => {
+    if (deploymentSuccess) return 3; // All steps complete
+    if (pytestCode) return 2; // Code generated
+    return 1; // Test cases generated (always at least step 1 on results page)
+  };
+
+  const steps = [
+    { 
+      label: 'Test Cases Validated', 
+      description: 'FHIR test cases generated successfully',
+      icon: <Assignment />,
+      completed: true
+    },
+    { 
+      label: 'Pytest Code Generated', 
+      description: 'Automated test scripts created',
+      icon: <BuildCircle />,
+      completed: !!pytestCode
+    },
+    { 
+      label: 'Deployed to GitHub', 
+      description: 'Tests running in CI/CD pipeline',
+      icon: <RocketLaunch />,
+      completed: deploymentSuccess
+    },
+  ];
+
+  const activeStep = getActiveStep();
+
   return (
     <>
       <AppBar position="static" elevation={2} sx={{ backgroundColor: 'white', borderBottom: '3px solid', borderBottomColor: 'primary.main' }}>
@@ -500,6 +541,85 @@ export default function Results() {
           </Box>
         </Toolbar>
       </AppBar>
+
+      {/* Progress Stepper */}
+      <Box sx={{ 
+        backgroundColor: isDarkMode ? 'grey.900' : 'grey.50', 
+        borderBottom: '1px solid',
+        borderBottomColor: isDarkMode ? 'grey.800' : 'grey.200',
+        py: 3
+      }}>
+        <Container maxWidth="lg">
+          <Stepper 
+            activeStep={activeStep - 1} 
+            alternativeLabel
+            data-testid="workflow-stepper"
+            connector={
+              <StepConnector 
+                sx={{
+                  '& .MuiStepConnector-line': {
+                    borderColor: 'primary.main',
+                    borderWidth: 2,
+                  }
+                }}
+              />
+            }
+          >
+            {steps.map((step, index) => (
+              <Step key={step.label} completed={step.completed}>
+                <StepLabel
+                  StepIconComponent={() => (
+                    <Box
+                      sx={{
+                        width: 50,
+                        height: 50,
+                        borderRadius: '50%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: step.completed 
+                          ? 'primary.main' 
+                          : isDarkMode ? 'grey.700' : 'grey.300',
+                        color: step.completed ? 'white' : 'text.secondary',
+                        transition: 'all 0.3s ease',
+                        border: 3,
+                        borderColor: step.completed ? 'primary.light' : 'transparent',
+                      }}
+                      data-testid={`step-icon-${index}`}
+                    >
+                      {step.completed ? <CheckCircle sx={{ fontSize: 28 }} /> : step.icon}
+                    </Box>
+                  )}
+                  sx={{
+                    '& .MuiStepLabel-label': {
+                      mt: 1,
+                      fontWeight: step.completed ? 600 : 400,
+                      fontSize: '0.95rem',
+                      color: step.completed ? 'primary.main' : 'text.secondary',
+                    }
+                  }}
+                >
+                  <Typography 
+                    variant="body1" 
+                    fontWeight={step.completed ? 600 : 400}
+                    color={step.completed ? 'primary.main' : 'text.secondary'}
+                    data-testid={`step-label-${index}`}
+                  >
+                    {step.label}
+                  </Typography>
+                  <Typography 
+                    variant="caption" 
+                    color="text.secondary"
+                    sx={{ display: 'block', mt: 0.5 }}
+                  >
+                    {step.description}
+                  </Typography>
+                </StepLabel>
+              </Step>
+            ))}
+          </Stepper>
+        </Container>
+      </Box>
 
       <Container maxWidth="lg" sx={{ py: 4 }}>
         <Box display="flex" flexDirection="column" gap={4}>
