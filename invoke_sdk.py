@@ -120,29 +120,17 @@ IMPORTANT: Output only pure JSON without any markdown formatting or code blocks.
         except Exception as e:
             print(f"❌ Error generating test cases: {e}")
             return None
-    
+
     async def chat(self, message: str, context: dict = None, user_id: str = "chat_user"):
-        """
-        Chat with the FHIR Expert Assistant using the Vertex AI agent
-        
-        Args:
-            message: The user's question or message
-            context: Optional context including test cases, CSV content, selected IDs
-            user_id: User identifier for the session
-            
-        Returns:
-            The agent's response text
-        """
+        """Chat with the FHIR Expert Assistant using the Vertex AI agent"""
         agent = self.get_agent()
         if not agent:
             return "Unable to connect to FHIR Expert Assistant."
         
         try:
-            # Create or reuse session for chat
             session = agent.create_session(user_id=user_id)
             print(f"💬 Chat session created: {session['id']}")
             
-            # Build context-aware prompt
             system_context = """You are a FHIR/HL7 Expert Assistant for the CDR Test Quality Suite.
 
 Your expertise includes:
@@ -167,7 +155,6 @@ When analyzing test cases, focus on:
 
 Keep responses concise, practical, and focused on actionable insights."""
 
-            # Add context if provided
             context_info = ""
             if context:
                 if context.get('testCases') and len(context['testCases']) > 0:
@@ -197,7 +184,6 @@ CSV Mapping Information:
 - First few rows:
 {chr(10).join(lines[:3])}"""
 
-            # Combine everything into the prompt
             full_prompt = f"""{system_context}
 {context_info}
 
@@ -207,7 +193,6 @@ Please provide a helpful, concise response."""
 
             print("🤖 Sending chat message to Vertex AI agent...")
             
-            # Call the agent
             response_events = []
             async for event in agent.async_stream_query(
                 user_id=user_id,
@@ -216,7 +201,6 @@ Please provide a helpful, concise response."""
             ):
                 response_events.append(event)
             
-            # Extract response
             final_response = None
             for event in response_events:
                 if isinstance(event, dict) and 'content' in event:
